@@ -65,6 +65,7 @@ export function ProductDetailClient({ product }: { product: Product }) {
   const [selectedColor, setSelectedColor] = useState(colors[0]);
   const [selectedEdition, setSelectedEdition] = useState(editions[0]);
   const [wishlisted, setWishlisted] = useState(false);
+  const [adding, setAdding] = useState(false);
   const [pinCode, setPinCode] = useState("560001");
   const [deliveryWindow, setDeliveryWindow] = useState(
     "Thu, Dec 26 – Sat, Dec 28",
@@ -271,42 +272,62 @@ export function ProductDetailClient({ product }: { product: Product }) {
           <div className="flex items-center gap-3">
             <button
               type="button"
-              onClick={() => {
-                toast(
-                  `${product.title} (${selectedEdition.label}) added to cart`,
-                );
-                void apiFetch("/api/cart", {
-                  method: "POST",
-                  body: JSON.stringify({
-                    productId: product.id,
-                    variant: `${selectedColor.split("&")[0].trim()} · ${selectedEdition.label}`,
-                    qty: 1,
-                  }),
-                })
-                  .then(() => emitZoviaSync())
-                  .catch(() => {});
+              disabled={adding}
+              onClick={async () => {
+                setAdding(true);
+                try {
+                  await apiFetch("/api/cart", {
+                    method: "POST",
+                    body: JSON.stringify({
+                      productId: product.id,
+                      variant: `${selectedColor.split("&")[0].trim()} · ${selectedEdition.label}`,
+                      qty: 1,
+                    }),
+                  });
+                  emitZoviaSync();
+                  toast(
+                    `${product.title} (${selectedEdition.label}) added to cart`,
+                  );
+                } catch (err) {
+                  toast(
+                    err instanceof Error
+                      ? err.message
+                      : "Could not add item to cart",
+                  );
+                } finally {
+                  setAdding(false);
+                }
               }}
-              className="inline-flex flex-1 items-center justify-center gap-2 rounded-input bg-primary px-6 py-3.5 text-sm font-semibold text-surface shadow-base transition-colors hover:bg-primary-container"
+              className="inline-flex flex-1 items-center justify-center gap-2 rounded-input bg-primary px-6 py-3.5 text-sm font-semibold text-surface shadow-base transition-colors hover:bg-primary-container disabled:opacity-60"
             >
               <Cart className="h-4.5 w-4.5" />
-              <span>Add to cart</span>
+              <span>{adding ? "Adding…" : "Add to cart"}</span>
             </button>
             <button
               type="button"
-              onClick={() => {
+              onClick={async () => {
                 const next = !wishlisted;
                 setWishlisted(next);
-                toast(
-                  next
-                    ? `${product.title} saved to wishlist`
-                    : `${product.title} removed from wishlist`,
-                );
-                void apiFetch("/api/wishlist", {
-                  method: "POST",
-                  body: JSON.stringify({ productId: product.id }),
-                })
-                  .then(() => emitZoviaSync())
-                  .catch(() => {});
+                try {
+                  const res = await apiFetch<{ saved: boolean }>("/api/wishlist", {
+                    method: "POST",
+                    body: JSON.stringify({ productId: product.id }),
+                  });
+                  setWishlisted(res.saved);
+                  emitZoviaSync();
+                  toast(
+                    res.saved
+                      ? `${product.title} saved to wishlist`
+                      : `${product.title} removed from wishlist`,
+                  );
+                } catch (err) {
+                  setWishlisted(!next);
+                  toast(
+                    err instanceof Error
+                      ? err.message
+                      : "Could not update wishlist",
+                  );
+                }
               }}
               aria-label={wishlisted ? "Remove from wishlist" : "Save to wishlist"}
               aria-pressed={wishlisted}

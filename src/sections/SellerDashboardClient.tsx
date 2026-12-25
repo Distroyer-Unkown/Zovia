@@ -51,6 +51,7 @@ export function SellerDashboardClient() {
 
   const [showAddForm, setShowAddForm] = useState(false);
   const [activeProducts, setActiveProducts] = useState(48);
+  const [recentOrders, setRecentOrders] = useState<SellerOrder[]>(INITIAL_ORDERS);
   const [planName, setPlanName] = useState("Growth Pro");
   const [planFeeInr, setPlanFeeInr] = useState(1499);
   const [commissionPct, setCommissionPct] = useState("3.5%");
@@ -65,6 +66,13 @@ export function SellerDashboardClient() {
         monthlyFeeInr: number;
         commissionRate: number;
       };
+      recentOrders?: Array<{
+        id: string;
+        product: string;
+        destination: string;
+        amountInr: number;
+        status: string;
+      }>;
     }>("/api/seller/overview")
       .then((res) => {
         if (typeof res.activeProducts === "number") {
@@ -78,9 +86,27 @@ export function SellerDashboardClient() {
         setPlanName(names[res.seller.planId]);
         setPlanFeeInr(res.seller.monthlyFeeInr);
         setCommissionPct(`${(res.seller.commissionRate * 100).toFixed(1)}%`);
+        if (Array.isArray(res.recentOrders) && res.recentOrders.length > 0) {
+          const mappedStatus: Record<string, SellerOrder["status"]> = {
+            in_transit: "In Transit",
+            delivered: "Delivered",
+            confirmed: "Pack Today",
+            packed: "Pack Today",
+            pending_payment: "Pack Today",
+          };
+          setRecentOrders(
+            res.recentOrders.map((o) => ({
+              id: o.id.startsWith("#") ? o.id : `#${o.id}`,
+              product: o.product,
+              destination: o.destination,
+              amount: formatPrice(o.amountInr),
+              status: mappedStatus[o.status] ?? "In Transit",
+            })),
+          );
+        }
       })
       .catch(() => {});
-  }, []);
+  }, [formatPrice]);
 
   async function handleAddProduct(e: FormEvent) {
     e.preventDefault();
@@ -267,7 +293,7 @@ export function SellerDashboardClient() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-outline-variant text-sm">
-                {INITIAL_ORDERS.map((order) => (
+                {recentOrders.map((order) => (
                   <tr key={order.id}>
                     <td className="py-3 pr-4 font-mono text-xs text-ink">
                       {order.id}

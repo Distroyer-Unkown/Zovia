@@ -73,7 +73,7 @@ export function AccountDashboardClient() {
       }>;
     }>("/api/wishlist")
       .then((res) => {
-        if (Array.isArray(res.items) && res.items.length > 0) {
+        if (Array.isArray(res.items)) {
           setWishlistItems(res.items);
         }
       })
@@ -303,12 +303,20 @@ export function AccountDashboardClient() {
                       className="text-xs text-variant"
                     />
                   </div>
-                  <Link
-                    href="/cart"
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await apiFetch("/api/cart", {
+                        method: "POST",
+                        body: JSON.stringify({ productId: item.id, qty: 1 }),
+                      }).catch(() => {});
+                      emitZoviaSync();
+                      router.push("/cart");
+                    }}
                     className="shrink-0 rounded-input bg-primary px-3 py-2 text-xs font-semibold text-surface transition-colors hover:bg-primary-container"
                   >
                     Move to cart
-                  </Link>
+                  </button>
                 </article>
               ))}
             </div>

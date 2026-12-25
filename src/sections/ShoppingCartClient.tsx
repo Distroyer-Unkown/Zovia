@@ -62,7 +62,7 @@ export function ShoppingCartClient() {
   useEffect(() => {
     apiFetch<{ items: CartItem[]; couponCode: string | null }>("/api/cart")
       .then((data) => {
-        if (Array.isArray(data.items) && data.items.length > 0) {
+        if (Array.isArray(data.items)) {
           setItems(data.items);
           setAppliedCoupon(data.couponCode);
           setCouponInput(data.couponCode ?? "");

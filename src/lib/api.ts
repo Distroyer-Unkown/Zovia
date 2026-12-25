@@ -20,6 +20,7 @@ export async function apiFetch<T>(
   init?: RequestInit,
 ): Promise<T> {
   const res = await fetch(path, {
+    cache: "no-store",
     ...init,
     headers: {
       "Content-Type": "application/json",

@@ -77,7 +77,7 @@ export function CheckoutClient() {
       couponCode: string | null;
     }>("/api/cart")
       .then((data) => {
-        if (Array.isArray(data.items) && data.items.length > 0) {
+        if (Array.isArray(data.items)) {
           setCheckoutItems(
             data.items.map((i) => ({
               id: i.id,
@@ -118,22 +118,31 @@ export function CheckoutClient() {
   const gstInr = Math.round(taxableInr * 0.18);
   const payableTotalInr = taxableInr + gstInr + shippingCostInr;
 
-  function validateCoupon() {
+  async function validateCoupon() {
     const val = couponInput.trim().toUpperCase();
-    if (val === "SAVE20" || val === "FREESHIP") {
-      setAppliedCoupon(val);
+    try {
+      await apiFetch("/api/cart/coupon", {
+        method: "POST",
+        body: JSON.stringify({ code: val || null }),
+      });
+      setAppliedCoupon(val || null);
       setCouponInput(val);
       setCouponFeedback({
         text:
           val === "SAVE20"
             ? "SAVE20 applied: 20% off eligible items."
-            : "FREESHIP applied successfully.",
+            : val === "FREESHIP"
+              ? "FREESHIP applied successfully."
+              : "Coupon cleared.",
         valid: true,
       });
-    } else {
+    } catch (err) {
       setAppliedCoupon(null);
       setCouponFeedback({
-        text: "Invalid coupon code. Try SAVE20 or FREESHIP.",
+        text:
+          err instanceof Error
+            ? err.message
+            : "Invalid coupon code. Try SAVE20 or FREESHIP.",
         valid: false,
       });
     }

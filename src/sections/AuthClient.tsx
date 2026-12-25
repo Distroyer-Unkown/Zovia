@@ -21,7 +21,7 @@ export function AuthClient() {
 
   // Login state
   const [loginIdentifier, setLoginIdentifier] = useState(REGISTERED_EMAIL);
-  const [loginPassword, setLoginPassword] = useState("••••••••••••");
+  const [loginPassword, setLoginPassword] = useState("ZoviaUser#2026");
 
   // Register state
   const [fullName, setFullName] = useState("Aarav Mehta");
@@ -148,10 +148,36 @@ export function AuthClient() {
           {/* Login Form */}
           {mode === "login" && (
             <form
-              onSubmit={(e) => {
+              onSubmit={async (e) => {
                 e.preventDefault();
-                toast("Verification code sent for 2FA.");
-                setMode("otp");
+                try {
+                  const res = await apiFetch<{
+                    requiresTwoFactor: boolean;
+                    challengeId?: string;
+                  }>("/api/auth/login", {
+                    method: "POST",
+                    body: JSON.stringify({
+                      identifier: loginIdentifier,
+                      password: loginPassword,
+                    }),
+                  });
+                  if (res.requiresTwoFactor) {
+                    toast("2FA verification required.");
+                    router.push(
+                      res.challengeId
+                        ? `/auth/2fa?challengeId=${encodeURIComponent(res.challengeId)}`
+                        : "/auth/2fa",
+                    );
+                  } else {
+                    emitZoviaSync();
+                    toast("Signed in to Zovia.");
+                    router.push("/account");
+                  }
+                } catch (err) {
+                  toast(
+                    err instanceof Error ? err.message : "Invalid credentials.",
+                  );
+                }
               }}
               className="flex flex-col gap-4"
             >
@@ -196,12 +222,12 @@ export function AuthClient() {
                 />
               </label>
 
-              <Link
-                href="/auth/2fa"
+              <button
+                type="submit"
                 className="w-full rounded-input bg-primary py-3 text-center text-sm font-semibold text-surface transition-colors hover:bg-primary-container"
               >
                 Sign in &amp; verify 2FA
-              </Link>
+              </button>
             </form>
           )}
 

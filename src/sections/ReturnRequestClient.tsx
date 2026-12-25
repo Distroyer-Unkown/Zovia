@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { apiFetch } from "@/lib/api";
@@ -23,6 +23,32 @@ export function ReturnRequestClient() {
   );
   const [refundMethod, setRefundMethod] = useState<RefundMethod>("upi");
   const [files, setFiles] = useState<string[]>([]);
+  const [returnId, setReturnId] = useState("RET-77210");
+  const [refundAmountInr, setRefundAmountInr] = useState(12499);
+  const [pickupWindow, setPickupWindow] = useState(
+    "Scheduled Dec 26, 10 AM–1 PM",
+  );
+
+  useEffect(() => {
+    apiFetch<{
+      returns: Array<{
+        id: string;
+        refundAmountInr: number;
+        pickupWindow: string;
+        refundMethod: RefundMethod;
+      }>;
+    }>("/api/returns")
+      .then((res) => {
+        const latest = res.returns?.[0];
+        if (latest) {
+          setReturnId(latest.id);
+          setRefundAmountInr(latest.refundAmountInr);
+          setPickupWindow(latest.pickupWindow);
+          setRefundMethod(latest.refundMethod);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -31,20 +57,28 @@ export function ReturnRequestClient() {
       return;
     }
     try {
-      const res = await apiFetch<{ returnRequest: { id: string } }>(
-        "/api/returns",
-        {
-          method: "POST",
-          body: JSON.stringify({
-            orderId: "ZOV-2026-84912",
-            productId: "cat-1",
-            reason,
-            description,
-            refundMethod,
-          }),
-        },
+      const res = await apiFetch<{
+        returnRequest: {
+          id: string;
+          refundAmountInr: number;
+          pickupWindow: string;
+        };
+      }>("/api/returns", {
+        method: "POST",
+        body: JSON.stringify({
+          orderId: "ZOV-2026-84912",
+          productId: "cat-1",
+          reason,
+          description,
+          refundMethod,
+        }),
+      });
+      setReturnId(res.returnRequest.id);
+      setRefundAmountInr(res.returnRequest.refundAmountInr);
+      setPickupWindow(res.returnRequest.pickupWindow);
+      toast(
+        `Return request #${res.returnRequest.id} submitted — pickup scheduled.`,
       );
-      toast(`Return request #${res.returnRequest.id} submitted — pickup scheduled.`);
       setView("status");
     } catch (err) {
       toast(err instanceof Error ? err.message : "Return submission failed.");
@@ -309,11 +343,11 @@ export function ReturnRequestClient() {
                   Pickup Scheduled
                 </span>
                 <h2 className="mt-1.5 font-display text-2xl text-ink">
-                  Return #RET-77210
+                  Return #{returnId}
                 </h2>
               </div>
               <span className="text-lg font-semibold tabular-nums text-ink">
-                Refund: {formatPrice(12499)}
+                Refund: {formatPrice(refundAmountInr)}
               </span>
             </div>
 
@@ -330,9 +364,7 @@ export function ReturnRequestClient() {
                 <span className="block text-sm font-semibold text-primary">
                   2. Doorstep Pickup
                 </span>
-                <span className="text-xs text-variant">
-                  Scheduled Dec 26, 10 AM–1 PM
-                </span>
+                <span className="text-xs text-variant">{pickupWindow}</span>
               </div>
               <div className="rounded-card border border-outline-variant bg-background/60 p-4 opacity-75">
                 <span className="block text-sm font-semibold text-variant">

@@ -43,6 +43,7 @@ export function ProductCard({
   const reduced = usePrefersReducedMotion();
   const [loaded, setLoaded] = useState(false);
   const [wishlisted, setWishlisted] = useState(false);
+  const [adding, setAdding] = useState(false);
 
   const delay = reduced ? 0 : index * 0.06;
   const from = reduced ? { opacity: 0 } : { opacity: 0, y: 24 };
@@ -74,20 +75,29 @@ export function ProductCard({
           {showWishlist && (
             <button
               type="button"
-              onClick={() => {
+              onClick={async () => {
                 const next = !wishlisted;
                 setWishlisted(next);
-                toast(
-                  next
-                    ? `${product.title} saved to wishlist`
-                    : `${product.title} removed from wishlist`,
-                );
-                void apiFetch("/api/wishlist", {
-                  method: "POST",
-                  body: JSON.stringify({ productId: product.id }),
-                })
-                  .then(() => emitZoviaSync())
-                  .catch(() => {});
+                try {
+                  const res = await apiFetch<{ saved: boolean }>("/api/wishlist", {
+                    method: "POST",
+                    body: JSON.stringify({ productId: product.id }),
+                  });
+                  setWishlisted(res.saved);
+                  emitZoviaSync();
+                  toast(
+                    res.saved
+                      ? `${product.title} saved to wishlist`
+                      : `${product.title} removed from wishlist`,
+                  );
+                } catch (err) {
+                  setWishlisted(!next);
+                  toast(
+                    err instanceof Error
+                      ? err.message
+                      : "Could not update wishlist",
+                  );
+                }
               }}
               aria-label={wishlisted ? "Remove from wishlist" : "Save to wishlist"}
               aria-pressed={wishlisted}
@@ -131,24 +141,35 @@ export function ProductCard({
 
           <button
             type="button"
-            onClick={() => {
+            disabled={adding}
+            onClick={async () => {
               if (onAddToCart) {
                 onAddToCart(product);
-              } else {
-                toast(`${product.title} added to cart`);
-                void apiFetch("/api/cart", {
+                return;
+              }
+              setAdding(true);
+              try {
+                await apiFetch("/api/cart", {
                   method: "POST",
                   body: JSON.stringify({ productId: product.id, qty: 1 }),
-                })
-                  .then(() => emitZoviaSync())
-                  .catch(() => {});
+                });
+                emitZoviaSync();
+                toast(`${product.title} added to cart`);
+              } catch (err) {
+                toast(
+                  err instanceof Error
+                    ? err.message
+                    : "Could not add item to cart",
+                );
+              } finally {
+                setAdding(false);
               }
             }}
             aria-label={`Add ${product.title} to cart`}
-            className="mt-3 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-input border border-outline-variant bg-surface text-xs font-semibold text-ink transition-all duration-150 hover:border-primary hover:bg-primary hover:text-surface active:scale-[0.99]"
+            className="mt-3 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-input border border-outline-variant bg-surface text-xs font-semibold text-ink transition-all duration-150 hover:border-primary hover:bg-primary hover:text-surface active:scale-[0.99] disabled:opacity-60"
           >
             <Cart className="h-4 w-4" />
-            Add to cart
+            {adding ? "Adding…" : "Add to cart"}
           </button>
         </div>
       </div>

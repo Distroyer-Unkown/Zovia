@@ -28,7 +28,11 @@ values
   ('cat-6', 'Keyflow 75% Wireless Mechanical', 'Keyflow Studio', 'Mumbai', 8299, null, null, null, 4.7, 194, '{"kind":"coupon","code":"FREESHIP"}'::jsonb, '/images/product-bag.svg', 'Keyflow 75% Wireless Mechanical Keyboard', 'Audio & Electronics', 'India'),
   ('cat-7', 'Chrono Steel Hybrid Watch', 'Thames Horology', 'London', 18900, null, null, null, 4.8, 289, '{"kind":"code","code":"SAVE20"}'::jsonb, '/images/product-watch.svg', 'Chrono Steel hybrid smartwatch with leather strap', 'Travel & Footwear', 'UK & US'),
   ('cat-8', 'BrewCraft Gooseneck Kettle', 'BrewCraft Co.', 'Austin', 6499, null, null, null, 4.9, 630, '{"kind":"delivery","days":2}'::jsonb, '/images/product-coffee.svg', 'BrewCraft matte gooseneck pour-over kettle', 'Home & Kitchen', 'UK & US'),
-  ('cat-9', 'Pulse Mini Speaker', 'Pulse Audio', 'Bengaluru', 5499, null, null, null, 4.4, 118, '{"kind":"free-ship"}'::jsonb, '/images/spotlight-watch.svg', 'Pulse compact bluetooth speaker', 'Audio & Electronics', 'India')
+  ('cat-9', 'Pulse Mini Speaker', 'Pulse Audio', 'Bengaluru', 5499, null, null, null, 4.4, 118, '{"kind":"free-ship"}'::jsonb, '/images/spotlight-watch.svg', 'Pulse compact bluetooth speaker', 'Audio & Electronics', 'India'),
+  ('p1', 'SoundCraft ANC Studio Headphones', 'SoundCraft Global', 'Bengaluru', 12499, null, null, null, 4.9, 412, '{"kind":"free-ship"}'::jsonb, '/images/product-headphones.svg', 'SoundCraft ANC studio over-ear headphones', 'Audio & Electronics', 'India'),
+  ('p2', 'Chrono Steel Hybrid Watch', 'Thames Horology', 'London', 18900, null, null, null, 4.8, 289, '{"kind":"code","code":"SAVE20"}'::jsonb, '/images/product-watch.svg', 'Chrono Steel hybrid smartwatch with leather strap', 'Travel & Footwear', 'UK & US'),
+  ('p3', 'BrewCraft Gooseneck Kettle', 'BrewCraft Co.', 'Austin', 6499, null, null, null, 4.9, 630, '{"kind":"delivery","days":2}'::jsonb, '/images/product-coffee.svg', 'BrewCraft matte gooseneck pour-over kettle', 'Home & Kitchen', 'UK & US'),
+  ('p4', 'Keyflow 75% Mechanical', 'Keyflow Studio', 'Mumbai', 8299, null, null, null, 4.7, 194, '{"kind":"coupon","code":"FREESHIP"}'::jsonb, '/images/product-bag.svg', 'Keyflow 75% compact mechanical keyboard', 'Audio & Electronics', 'India')
 on conflict (id) do nothing;
 
 insert into public.zovia_carts (user_id, coupon_code)
