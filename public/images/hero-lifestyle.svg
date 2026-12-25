@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1500" viewBox="0 0 1200 1500" role="img" aria-label="Zovia studio lifestyle scene">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F5F3F1"/>
+      <stop offset="0.55" stop-color="#E8F5F2"/>
+      <stop offset="1" stop-color="#A9D6E5"/>
+    </linearGradient>
+    <linearGradient id="desk" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#33475B"/>
+      <stop offset="1" stop-color="#2C3E50"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="1500" fill="url(#sky)"/>
+  <circle cx="930" cy="330" r="150" fill="#FFFFFF" opacity="0.55"/>
+  <circle cx="930" cy="330" r="150" fill="none" stroke="#007A8E" stroke-width="4" opacity="0.4"/>
+  <rect x="0" y="1080" width="1200" height="420" fill="url(#desk)"/>
+  <rect x="0" y="1060" width="1200" height="40" fill="#006879"/>
+  <g>
+    <rect x="170" y="820" width="270" height="260" rx="26" fill="#FFFFFF" stroke="#5C4E4C" stroke-width="4"/>
+    <rect x="210" y="770" width="190" height="70" rx="18" fill="#007A8E"/>
+    <circle cx="305" cy="805" r="18" fill="#F5F3F1"/>
+  </g>
+  <g>
+    <rect x="560" y="760" width="240" height="320" rx="20" fill="#33475B"/>
+    <rect x="588" y="788" width="184" height="240" rx="12" fill="#A9D6E5"/>
+    <circle cx="680" cy="890" r="52" fill="none" stroke="#2C3E50" stroke-width="10"/>
+    <line x1="680" y1="850" x2="680" y2="890" stroke="#2C3E50" stroke-width="10" stroke-linecap="round"/>
+    <line x1="680" y1="890" x2="712" y2="890" stroke="#2C3E50" stroke-width="10" stroke-linecap="round"/>
+  </g>
+  <g>
+    <rect x="900" y="900" width="150" height="180" rx="24" fill="#B45309"/>
+    <rect x="900" y="880" width="150" height="40" rx="14" fill="#5C4E4C"/>
+    <path d="M960 840 q-14 -14 0 -28" stroke="#007A8E" stroke-width="6" fill="none" stroke-linecap="round" opacity="0.8"/>
+    <path d="M1000 830 q-14 -14 0 -28" stroke="#007A8E" stroke-width="6" fill="none" stroke-linecap="round" opacity="0.8"/>
+  </g>
+  <text x="600" y="1280" text-anchor="middle" font-family="Georgia, serif" font-size="40" letter-spacing="10" fill="#FFFFFF" opacity="0.85">ZOVIA · STUDIO</text>
+  <text x="600" y="1330" text-anchor="middle" font-family="Georgia, serif" font-size="20" letter-spacing="8" fill="#A9D6E5">EDITION NO. 14</text>
+</svg>

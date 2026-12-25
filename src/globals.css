@@ -1,0 +1,120 @@
+@import "tailwindcss";
+
+/* ------------------------------------------------------------------ *
+ * Zovia design system (from zovia_design_system.md)
+ * Tailwind v4 loads these @theme tokens as utilities:
+ *   bg-background, text-ink, border-outline, font-display, shadow-lift ...
+ * ------------------------------------------------------------------ */
+/* Motion tokens for CSS-driven transitions (framer-motion mirrors these).
+   Color / radius / shadow tokens are declared in @theme below and emitted
+   automatically as CSS custom properties, so no :root copy is needed. */
+:root {
+  --ease-surface: cubic-bezier(0.2, 0, 0, 1);
+  --dur-state: 120ms;
+  --dur-surface: 220ms;
+  --dur-exit: 160ms;
+
+  /* Font vars — loaded at runtime via the Google Fonts <link> in layout.tsx,
+     not next/font/google (build-time fetch). Fallbacks keep layout stable
+     if the stylesheet hasn't painted yet. */
+  --font-newsreader: "Newsreader", "Iowan Old Style", "Times New Roman",
+    serif;
+  --font-instrument: "Instrument Sans", system-ui, -apple-system,
+    "Segoe UI", sans-serif;
+  --font-spline: "Spline Sans Mono", "SFMono-Regular", ui-monospace,
+    monospace;
+}
+
+@theme {
+  /* ---- Colors (exposed as color utilities) ---- */
+  --color-background: #f5f3f1;
+  --color-surface: #ffffff;
+  --color-primary: #007a8e;
+  --color-primary-container: #006879;
+  --color-primary-tint: #e8f5f2;
+  --color-on-primary-tint: #004e5c;
+  --color-ink: #2c3e50;
+  --color-variant: #5c4e4c;
+  --color-seafoam: #e8f5f2;
+  --color-mist: #a9d6e5;
+  --color-success: #15803d;
+  --color-success-container: #d1fae5;
+  --color-warning: #b45309;
+  --color-warning-container: #fef3c7;
+  --color-error: #ba1a1a;
+  --color-error-container: #fee2e2;
+  --color-outline: #7a6d68;
+  --color-outline-variant: #d8d1c7;
+
+  /* ---- Fonts ---- */
+  --font-display: var(--font-newsreader);
+  --font-sans: var(--font-instrument);
+  --font-mono: var(--font-spline);
+
+  /* ---- Radius ---- */
+  --radius-card: 10px;
+  --radius-input: 8px;
+  --radius-pill: 9999px;
+
+  /* ---- Shadows ---- */
+  --shadow-base: 0 2px 14px -2px rgba(44, 62, 80, 0.05);
+  --shadow-lift: 0 8px 24px -4px rgba(0, 104, 121, 0.1);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--color-background);
+  color: var(--color-ink);
+  font-family: var(--font-instrument), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Focus rings — teal, consistent across the app */
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Skeleton shimmer for image placeholders */
+@keyframes shimmer {
+  0% {
+    background-position: -200px 0;
+  }
+  100% {
+    background-position: calc(200px + 100%) 0;
+  }
+}
+
+.shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(232, 245, 242, 0) 0%,
+    rgba(255, 255, 255, 0.65) 50%,
+    rgba(232, 245, 242, 0) 100%
+  );
+  background-size: 200px 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+
+/* Thin auto-rotating carousel indicator track */
+.indicator-track {
+  height: 4px;
+  border-radius: 9999px;
+}
+
+/* Respect reduced motion for CSS-driven bits (framer handled separately) */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
+}

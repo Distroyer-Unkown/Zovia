@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1000" viewBox="0 0 800 1000" role="img" aria-label="Nomad slim carryall bag">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#A9D6E5"/>
+      <stop offset="1" stop-color="#E8F5F2"/>
+    </linearGradient>
+    <linearGradient id="bag" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#33475B"/>
+      <stop offset="1" stop-color="#2C3E50"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="1000" fill="url(#bg)"/>
+  <path d="M300 360 q100 -120 200 0" fill="none" stroke="#5C4E4C" stroke-width="14" stroke-linecap="round"/>
+  <rect x="230" y="360" width="340" height="360" rx="46" fill="url(#bag)"/>
+  <line x1="230" y1="470" x2="570" y2="470" stroke="#007A8E" stroke-width="10" opacity="0.9"/>
+  <rect x="360" y="440" width="80" height="60" rx="12" fill="#006879"/>
+  <circle cx="400" cy="470" r="12" fill="#F5F3F1"/>
+  <rect x="270" y="560" width="260" height="120" rx="20" fill="#33475B" opacity="0.6"/>
+  <text x="400" y="790" text-anchor="middle" font-family="Georgia, serif" font-size="24" letter-spacing="6" fill="#5C4E4C">NOMAD · SLIM</text>
+</svg>

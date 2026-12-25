@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500" role="img" aria-label="Austin-made atelier watch">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#A9D6E5"/>
+      <stop offset="1" stop-color="#F5F3F1"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="500" fill="url(#bg)"/>
+  <g stroke="#5C4E4C" stroke-width="18" stroke-linecap="round" fill="none">
+    <path d="M250 360 L330 250"/>
+    <path d="M550 360 L470 250"/>
+  </g>
+  <circle cx="400" cy="250" r="120" fill="#2C3E50"/>
+  <circle cx="400" cy="250" r="96" fill="#FFFFFF"/>
+  <g stroke="#2C3E50" stroke-width="4" stroke-linecap="round">
+    <line x1="400" y1="164" x2="400" y2="184"/>
+    <line x1="486" y1="250" x2="466" y2="250"/>
+    <line x1="400" y1="336" x2="400" y2="316"/>
+    <line x1="314" y1="250" x2="334" y2="250"/>
+  </g>
+  <line x1="400" y1="250" x2="400" y2="190" stroke="#007A8E" stroke-width="8" stroke-linecap="round"/>
+  <line x1="400" y1="250" x2="446" y2="250" stroke="#007A8E" stroke-width="8" stroke-linecap="round"/>
+  <circle cx="400" cy="250" r="10" fill="#006879"/>
+  <text x="400" y="450" text-anchor="middle" font-family="Georgia, serif" font-size="18" letter-spacing="5" fill="#5C4E4C">ATELIER FIELD PIECE</text>
+</svg>

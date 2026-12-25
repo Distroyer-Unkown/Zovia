@@ -1,0 +1,73 @@
+import { randomInt } from "node:crypto";
+import { ApiError, handleApiError, ok, parseJsonBody } from "@/server/http";
+import {
+  repoFindUserById,
+  repoGetOrder,
+  repoListOrders,
+  repoSaveCart,
+  repoUpdateOrderPayment,
+} from "@/server/repo";
+import { getSessionUser } from "@/server/session";
+import { getDefaultCartKey } from "@/server/store";
+import type { PaymentMethodId } from "@/server/types";
+
+interface VerifyPaymentBody {
+  orderId?: string;
+  method?: PaymentMethodId;
+  simulateFailure?: boolean;
+}
+
+export async function POST(req: Request) {
+  try {
+    const body = await parseJsonBody<VerifyPaymentBody>(req);
+    const user =
+      (await getSessionUser()) ?? (await repoFindUserById("usr_aarav_01"));
+    if (!user) {
+      throw new ApiError(404, "USER_NOT_FOUND", "User not found.");
+    }
+
+    const order = body.orderId
+      ? await repoGetOrder(body.orderId)
+      : (await repoListOrders(user.id))[0] ?? null;
+
+    if (!order) {
+      throw new ApiError(404, "ORDER_NOT_FOUND", "Order not found.");
+    }
+
+    if (body.simulateFailure) {
+      order.status = "payment_failed";
+      order.updatedAt = new Date().toISOString();
+      await repoUpdateOrderPayment(order);
+      throw new ApiError(
+        502,
+        "GATEWAY_TIMEOUT",
+        "Bank gateway timed out. Please retry or choose UPI for instant confirmation.",
+      );
+    }
+
+    const method: PaymentMethodId =
+      body.method === "card" ||
+      body.method === "wallet" ||
+      body.method === "netbanking"
+        ? body.method
+        : "upi";
+
+    order.status = "confirmed";
+    order.paymentMethod = method;
+    order.razorpayPaymentId = `pay_RzP${randomInt(100000, 999999)}`;
+    order.awb = order.awb ?? `BLR-${randomInt(10000000, 99999999)}`;
+    order.updatedAt = new Date().toISOString();
+
+    await repoUpdateOrderPayment(order);
+
+    const cartKey = getDefaultCartKey(user.id);
+    await repoSaveCart(cartKey, { items: [], couponCode: null });
+
+    return ok({
+      verified: true,
+      order,
+    });
+  } catch (err) {
+    return handleApiError(err);
+  }
+}

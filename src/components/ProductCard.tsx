@@ -1,0 +1,142 @@
+"use client";
+
+import { useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { motion } from "framer-motion";
+import type { Product } from "@/types";
+import { cn } from "@/lib/cn";
+import { EASE_SURFACE, DUR, usePrefersReducedMotion } from "@/lib/motion";
+import { Price } from "./Price";
+import { RatingBadge } from "./RatingBadge";
+import { DealBadge } from "./DealBadge";
+import { useToast } from "./Toast";
+import { Cart, Heart } from "./icons";
+
+/** Tiny valid PNG so next/image `placeholder="blur"` has something to scale. */
+const BLUR =
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0CwAAAAASUVORK5CYII=";
+
+interface ProductCardProps {
+  product: Product;
+  /** Position within a staggered list (0-based). */
+  index?: number;
+  onAddToCart?: (product: Product) => void;
+  showWishlist?: boolean;
+  className?: string;
+}
+
+/**
+ * Reusable product card: square image, location + rating row, locale-aware
+ * price with deal tag, and a full-width outlined Add-to-cart button.
+ * Hover: card lifts, shadow deepens, image scales to 1.03.
+ */
+export function ProductCard({
+  product,
+  index = 0,
+  onAddToCart,
+  showWishlist = false,
+  className,
+}: ProductCardProps) {
+  const { toast } = useToast();
+  const reduced = usePrefersReducedMotion();
+  const [loaded, setLoaded] = useState(false);
+  const [wishlisted, setWishlisted] = useState(false);
+
+  const delay = reduced ? 0 : index * 0.06;
+  const from = reduced ? { opacity: 0 } : { opacity: 0, y: 24 };
+
+  return (
+    <motion.article
+      initial={from}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: "-40px" }}
+      transition={{ duration: DUR.surface, ease: EASE_SURFACE, delay }}
+      className={cn("h-full", className)}
+    >
+      <div className="group flex h-full flex-col overflow-hidden rounded-card border border-outline-variant/60 bg-surface shadow-base transition-all duration-200 ease-[var(--ease-surface)] hover:-translate-y-1 hover:shadow-lift">
+        {/* Media */}
+        <div className="relative aspect-square overflow-hidden bg-seafoam/40">
+          {!loaded && <div className="shimmer absolute inset-0" aria-hidden />}
+          <Link href={`/products/${product.id}`} className="block h-full w-full">
+            <Image
+              src={product.image}
+              alt={product.imageAlt}
+              fill
+              sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
+              className="object-cover transition-transform duration-500 ease-[var(--ease-surface)] group-hover:scale-[1.03]"
+              placeholder="blur"
+              blurDataURL={BLUR}
+              onLoadingComplete={() => setLoaded(true)}
+            />
+          </Link>
+          {showWishlist && (
+            <button
+              type="button"
+              onClick={() => {
+                const next = !wishlisted;
+                setWishlisted(next);
+                toast(
+                  next
+                    ? `${product.title} saved to wishlist`
+                    : `${product.title} removed from wishlist`,
+                );
+              }}
+              aria-label={wishlisted ? "Remove from wishlist" : "Save to wishlist"}
+              aria-pressed={wishlisted}
+              className={cn(
+                "absolute right-2.5 top-2.5 flex h-8 w-8 items-center justify-center rounded-full bg-surface/90 shadow-sm transition-colors duration-150",
+                wishlisted
+                  ? "text-primary"
+                  : "text-variant hover:text-primary",
+              )}
+            >
+              <Heart
+                className="h-4.5 w-4.5"
+                fill={wishlisted ? "currentColor" : "none"}
+              />
+            </button>
+          )}
+        </div>
+
+        {/* Body */}
+        <div className="flex flex-1 flex-col gap-1.5 p-4">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-mono text-[11px] tracking-[0.14em] text-variant">
+              {product.location}
+            </span>
+            <RatingBadge rating={product.rating} reviews={product.reviews} />
+          </div>
+          <h3 className="font-display text-lg leading-snug text-ink">
+            <Link
+              href={`/products/${product.id}`}
+              className="transition-colors hover:text-primary"
+            >
+              {product.title}
+            </Link>
+          </h3>
+          <p className="text-xs text-variant">by {product.maker}</p>
+
+          <div className="mt-auto flex items-center justify-between gap-3 pt-3">
+            <Price inr={product.priceInr} className="text-base" />
+            {product.tag && <DealBadge tag={product.tag} />}
+          </div>
+
+          <button
+            type="button"
+            onClick={() =>
+              onAddToCart
+                ? onAddToCart(product)
+                : toast(`${product.title} added to cart`)
+            }
+            aria-label={`Add ${product.title} to cart`}
+            className="mt-3 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-input border border-outline-variant bg-surface text-xs font-semibold text-ink transition-all duration-150 hover:border-primary hover:bg-primary hover:text-surface active:scale-[0.99]"
+          >
+            <Cart className="h-4 w-4" />
+            Add to cart
+          </button>
+        </div>
+      </div>
+    </motion.article>
+  );
+}

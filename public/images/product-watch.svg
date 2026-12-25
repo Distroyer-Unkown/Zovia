@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1000" viewBox="0 0 800 1000" role="img" aria-label="Field Chronograph 40 watch">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#E8F5F2"/>
+      <stop offset="1" stop-color="#F5F3F1"/>
+    </linearGradient>
+    <linearGradient id="case" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7A6D68"/>
+      <stop offset="1" stop-color="#5C4E4C"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="1000" fill="url(#bg)"/>
+  <g fill="url(#case)">
+    <rect x="346" y="250" width="108" height="120" rx="10"/>
+    <rect x="346" y="630" width="108" height="120" rx="10"/>
+  </g>
+  <circle cx="400" cy="500" r="210" fill="url(#case)"/>
+  <circle cx="400" cy="500" r="182" fill="#FFFFFF"/>
+  <circle cx="400" cy="500" r="182" fill="none" stroke="#006879" stroke-width="4"/>
+  <g fill="#2C3E50">
+    <rect x="394" y="330" width="12" height="70" rx="6"/>
+    <rect x="330" y="494" width="70" height="12" rx="6"/>
+    <circle cx="400" cy="500" r="12" fill="#007A8E"/>
+  </g>
+  <g stroke="#5C4E4C" stroke-width="4" stroke-linecap="round">
+    <line x1="400" y1="348" x2="400" y2="372"/>
+    <line x1="552" y1="500" x2="528" y2="500"/>
+    <line x1="400" y1="652" x2="400" y2="628"/>
+    <line x1="248" y1="500" x2="272" y2="500"/>
+  </g>
+  <text x="400" y="770" text-anchor="middle" font-family="Georgia, serif" font-size="24" letter-spacing="6" fill="#5C4E4C">FIELD · 40MM</text>
+</svg>

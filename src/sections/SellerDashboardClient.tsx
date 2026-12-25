@@ -1,0 +1,298 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import Link from "next/link";
+import { apiFetch } from "@/lib/api";
+import { useCurrency } from "@/lib/currency";
+import { cn } from "@/lib/cn";
+import { useToast } from "@/components/Toast";
+
+interface SellerOrder {
+  id: string;
+  product: string;
+  destination: string;
+  amount: string;
+  status: "In Transit" | "Delivered" | "Pack Today";
+}
+
+const INITIAL_ORDERS: SellerOrder[] = [
+  {
+    id: "#ZOV-84912",
+    product: "SoundCraft ANC Headphones",
+    destination: "Bengaluru, IN",
+    amount: "₹12,499",
+    status: "In Transit",
+  },
+  {
+    id: "#ZOV-84905",
+    product: "Auralis Smart Desk Speaker",
+    destination: "London, UK",
+    amount: "£79.00",
+    status: "Delivered",
+  },
+  {
+    id: "#ZOV-84891",
+    product: "Keyflow 75% Mechanical",
+    destination: "Austin, US",
+    amount: "$99.00",
+    status: "Pack Today",
+  },
+];
+
+const STATUS_BADGE: Record<SellerOrder["status"], string> = {
+  "In Transit": "bg-primary-tint text-primary",
+  Delivered: "bg-success-container text-success",
+  "Pack Today": "bg-warning-container text-warning",
+};
+
+export function SellerDashboardClient() {
+  const { toast } = useToast();
+  const { formatPrice } = useCurrency();
+
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [activeProducts, setActiveProducts] = useState(48);
+  const [newTitle, setNewTitle] = useState("");
+  const [newPrice, setNewPrice] = useState("");
+
+  async function handleAddProduct(e: FormEvent) {
+    e.preventDefault();
+    if (!newTitle.trim()) return;
+    try {
+      await apiFetch("/api/products", {
+        method: "POST",
+        body: JSON.stringify({
+          title: newTitle.trim(),
+          priceInr: Number(newPrice || 4999),
+        }),
+      });
+      setActiveProducts((c) => c + 1);
+      toast(`Added "${newTitle.trim()}" to your catalog`);
+      setNewTitle("");
+      setNewPrice("");
+      setShowAddForm(false);
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Could not publish listing.");
+    }
+  }
+
+  return (
+    <div className="flex min-h-screen flex-col">
+      {/* Focused Seller Central Header */}
+      <header className="sticky top-0 z-40 border-b border-outline-variant bg-surface">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 lg:px-6">
+          <Link href="/" className="flex items-center gap-2.5">
+            <svg
+              className="h-8 w-8 text-primary"
+              viewBox="0 0 32 32"
+              fill="none"
+              aria-hidden="true"
+            >
+              <rect width="32" height="32" rx="8" fill="currentColor" />
+              <path
+                d="M9 10H23L11 22H23"
+                stroke="#FFFFFF"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+            <span className="font-display text-xl text-ink">
+              Zovia Seller Central
+            </span>
+          </Link>
+
+          <div className="flex items-center gap-3">
+            <span className="rounded-pill bg-primary-tint px-3 py-1 text-xs font-semibold text-primary">
+              Growth Pro Plan
+            </span>
+            <Link
+              href="/"
+              className="text-sm font-medium text-variant transition-colors hover:text-primary"
+            >
+              View Storefront
+            </Link>
+          </div>
+        </div>
+      </header>
+
+      <main
+        id="main"
+        className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-4 py-8 lg:px-6"
+      >
+        {/* Overview Title Row */}
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h1 className="font-display text-3xl leading-tight text-ink lg:text-4xl">
+              SoundCraft Global · Seller Overview
+            </h1>
+            <p className="mt-0.5 text-sm text-variant">
+              Bengaluru Fulfillment Hub · Multi-currency settlement enabled
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowAddForm((prev) => !prev)}
+            className="rounded-input bg-primary px-5 py-2.5 text-sm font-semibold text-surface transition-colors hover:bg-primary-container"
+          >
+            {showAddForm ? "Close form" : "+ Add new product"}
+          </button>
+        </div>
+
+        {/* Optional Quick-Add Product Drawer */}
+        {showAddForm && (
+          <form
+            onSubmit={handleAddProduct}
+            className="grid grid-cols-1 items-end gap-4 rounded-card border border-primary/40 bg-surface p-5 shadow-base sm:grid-cols-12"
+          >
+            <label className="flex flex-col gap-1 sm:col-span-6">
+              <span className="text-xs font-semibold text-ink">
+                Product Title
+              </span>
+              <input
+                type="text"
+                required
+                value={newTitle}
+                onChange={(e) => setNewTitle(e.target.value)}
+                placeholder="e.g. SoundCraft Studio Monitor Stand"
+                className="rounded-input border border-outline-variant bg-surface px-3 py-2 text-sm text-ink focus:border-primary focus:outline-none"
+              />
+            </label>
+            <label className="flex flex-col gap-1 sm:col-span-3">
+              <span className="text-xs font-semibold text-ink">
+                Price (INR)
+              </span>
+              <input
+                type="number"
+                min="1"
+                value={newPrice}
+                onChange={(e) => setNewPrice(e.target.value)}
+                placeholder="4999"
+                className="rounded-input border border-outline-variant bg-surface px-3 py-2 font-mono text-sm text-ink focus:border-primary focus:outline-none"
+              />
+            </label>
+            <button
+              type="submit"
+              className="rounded-input bg-primary px-4 py-2 text-sm font-semibold text-surface transition-colors hover:bg-primary-container sm:col-span-3"
+            >
+              Publish Listing
+            </button>
+          </form>
+        )}
+
+        {/* KPI Metrics */}
+        <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <article className="rounded-card border border-outline-variant bg-surface p-5 shadow-base">
+            <span className="text-xs text-variant">30-Day Revenue</span>
+            <p className="mt-1 font-display text-3xl font-semibold tabular-nums text-ink">
+              {formatPrice(1482400)}
+            </p>
+            <span className="text-xs font-medium text-success">
+              +18.4% vs last month
+            </span>
+          </article>
+
+          <article className="rounded-card border border-outline-variant bg-surface p-5 shadow-base">
+            <span className="text-xs text-variant">Orders Fulfilled</span>
+            <p className="mt-1 font-display text-3xl font-semibold tabular-nums text-ink">
+              1,284
+            </p>
+            <span className="text-xs font-medium text-primary">
+              99.2% on-time dispatch
+            </span>
+          </article>
+
+          <article className="rounded-card border border-outline-variant bg-surface p-5 shadow-base">
+            <span className="text-xs text-variant">Active Products</span>
+            <p className="mt-1 font-display text-3xl font-semibold tabular-nums text-ink">
+              {activeProducts}
+            </p>
+            <span className="text-xs font-medium text-warning">
+              3 low-stock alerts
+            </span>
+          </article>
+
+          <article className="rounded-card border border-outline-variant bg-surface p-5 shadow-base">
+            <span className="text-xs text-variant">Repeat Customers</span>
+            <p className="mt-1 font-display text-3xl font-semibold tabular-nums text-ink">
+              642
+            </p>
+            <span className="text-xs font-medium text-success">
+              4.9 ★ avg store rating
+            </span>
+          </article>
+        </section>
+
+        {/* Orders & Subscription Split */}
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+          <section className="overflow-x-auto rounded-card border border-outline-variant bg-surface p-6 shadow-base lg:col-span-8">
+            <h2 className="mb-4 font-display text-2xl text-ink">
+              Recent Orders &amp; Products
+            </h2>
+            <table className="w-full border-collapse text-left">
+              <thead>
+                <tr className="border-b border-outline-variant text-xs font-semibold text-variant">
+                  <th className="py-2 pr-4">Order ID</th>
+                  <th className="py-2 pr-4">Product</th>
+                  <th className="py-2 pr-4">Destination</th>
+                  <th className="py-2 pr-4">Amount</th>
+                  <th className="py-2">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-outline-variant text-sm">
+                {INITIAL_ORDERS.map((order) => (
+                  <tr key={order.id}>
+                    <td className="py-3 pr-4 font-mono text-xs text-ink">
+                      {order.id}
+                    </td>
+                    <td className="py-3 pr-4 font-medium text-ink">
+                      {order.product}
+                    </td>
+                    <td className="py-3 pr-4 text-variant">
+                      {order.destination}
+                    </td>
+                    <td className="py-3 pr-4 tabular-nums text-ink">
+                      {order.amount}
+                    </td>
+                    <td className="py-3">
+                      <span
+                        className={cn(
+                          "inline-block rounded-pill px-2.5 py-0.5 text-xs font-semibold",
+                          STATUS_BADGE[order.status],
+                        )}
+                      >
+                        {order.status}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+
+          <aside className="flex flex-col gap-4 rounded-card border border-outline-variant bg-surface p-6 shadow-base lg:col-span-4">
+            <h2 className="font-display text-2xl text-ink">Subscription</h2>
+            <div className="rounded-card border border-primary bg-primary-tint/50 p-4">
+              <p className="text-sm font-semibold text-primary">
+                Growth Pro · {formatPrice(1499)}/mo
+              </p>
+              <p className="mt-1 text-xs text-variant">
+                Next billing: Jan 24, 2027 · 3.5% commission rate active
+              </p>
+            </div>
+            <Link
+              href="/sell"
+              className="w-full rounded-input border border-outline-variant py-2.5 text-center text-xs font-semibold text-ink transition-colors hover:border-primary"
+            >
+              Manage subscription plan
+            </Link>
+          </aside>
+        </div>
+      </main>
+
+      {/* Focused Footer */}
+      <footer className="mt-auto bg-ink py-5 text-center text-xs text-white/75">
+        <span>Zovia Seller Central · Discover more. Shop smarter.</span>
+      </footer>
+    </div>
+  );
+}

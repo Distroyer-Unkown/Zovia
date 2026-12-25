@@ -1,0 +1,309 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { useCurrency } from "@/lib/currency";
+import { cn } from "@/lib/cn";
+import { Price } from "@/components/Price";
+import { Card, Heart, Shield, Shipping } from "@/components/icons";
+
+type AccountTab = "orders" | "profile" | "wishlist" | "security" | "payments";
+
+const WISHLIST_ITEMS = [
+  {
+    id: "cat-7",
+    title: "Chrono Steel Hybrid Watch",
+    priceInr: 18900,
+    image: "/images/product-watch.svg",
+    imageAlt: "Chrono Steel Hybrid Watch",
+  },
+  {
+    id: "cat-2",
+    title: "Auralis Smart Desk Speaker",
+    priceInr: 7899,
+    image: "/images/spotlight-watch.svg",
+    imageAlt: "Auralis Smart Desk Speaker",
+  },
+];
+
+function isValidTab(t: string | null): t is AccountTab {
+  return (
+    t === "orders" ||
+    t === "profile" ||
+    t === "wishlist" ||
+    t === "security" ||
+    t === "payments"
+  );
+}
+
+export function AccountDashboardClient() {
+  const { formatPrice } = useCurrency();
+  const searchParams = useSearchParams();
+  const tabParam = searchParams.get("tab");
+
+  const [tab, setTab] = useState<AccountTab>(() =>
+    isValidTab(tabParam) ? tabParam : "orders",
+  );
+
+  useEffect(() => {
+    if (isValidTab(tabParam)) {
+      setTab(tabParam);
+    }
+  }, [tabParam]);
+
+  const navItems: {
+    id: AccountTab;
+    label: string;
+    icon: typeof Shipping;
+  }[] = [
+    { id: "orders", label: "Orders & Returns", icon: Shipping },
+    { id: "profile", label: "Profile & Addresses", icon: Shield },
+    {
+      id: "wishlist",
+      label: `Wishlist (${WISHLIST_ITEMS.length})`,
+      icon: Heart,
+    },
+    { id: "security", label: "Security & 2FA", icon: Shield },
+    { id: "payments", label: "Payment Settings", icon: Card },
+  ];
+
+  return (
+    <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
+      {/* Account Sidebar */}
+      <aside className="flex flex-col gap-4 rounded-card border border-outline-variant bg-surface p-4 shadow-base lg:col-span-3">
+        <div className="flex items-center gap-3 border-b border-outline-variant pb-4">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary font-display text-xl text-surface">
+            AM
+          </div>
+          <div className="min-w-0">
+            <h1 className="truncate text-sm font-semibold text-ink">
+              Aarav Mehta
+            </h1>
+            <p className="truncate text-xs text-variant">
+              aarav.mehta@zovia-user.in
+            </p>
+          </div>
+        </div>
+
+        <nav aria-label="Account sections" className="flex flex-col gap-1">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const active = tab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setTab(item.id)}
+                className={cn(
+                  "flex items-center gap-2.5 rounded-input px-3 py-2.5 text-left text-sm font-medium transition-colors",
+                  active
+                    ? "bg-primary-tint text-primary"
+                    : "text-variant hover:bg-seafoam/50 hover:text-ink",
+                )}
+              >
+                <Icon className="h-4.5 w-4.5 shrink-0" />
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+
+        <div className="border-t border-outline-variant pt-3">
+          <Link
+            href="/auth"
+            className="block px-3 py-1.5 text-xs font-medium text-variant transition-colors hover:text-primary"
+          >
+            Sign out / Switch account →
+          </Link>
+        </div>
+      </aside>
+
+      {/* Main Panel */}
+      <div className="flex flex-col gap-6 lg:col-span-9">
+        {/* Orders */}
+        {tab === "orders" && (
+          <section className="flex flex-col gap-4 rounded-card border border-outline-variant bg-surface p-6 shadow-base">
+            <h2 className="font-display text-2xl text-ink">Your Orders</h2>
+            <article className="flex flex-col justify-between gap-4 rounded-card border border-outline-variant p-4 sm:flex-row sm:items-center">
+              <div className="flex items-center gap-4">
+                <Link
+                  href="/products/cat-1"
+                  className="relative h-16 w-16 shrink-0 overflow-hidden rounded-input bg-seafoam/40"
+                >
+                  <Image
+                    src="/images/product-headphones.svg"
+                    alt="SoundCraft ANC Studio Headphones"
+                    fill
+                    sizes="64px"
+                    className="object-cover"
+                  />
+                </Link>
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-mono text-xs text-variant">
+                      #ZOV-2026-84912
+                    </span>
+                    <span className="rounded-pill bg-primary-tint px-2 py-0.5 text-[11px] font-semibold text-primary">
+                      In Transit
+                    </span>
+                  </div>
+                  <p className="mt-0.5 text-sm font-semibold text-ink">
+                    SoundCraft ANC Studio Headphones + 2 more
+                  </p>
+                  <p className="text-xs tabular-nums text-variant">
+                    Placed Dec 24, 2026 · {formatPrice(18312)}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2.5">
+                <Link
+                  href="/orders/confirmation"
+                  className="rounded-input bg-primary px-3.5 py-2 text-xs font-semibold text-surface transition-colors hover:bg-primary-container"
+                >
+                  Track order
+                </Link>
+                <Link
+                  href="/orders/return"
+                  className="rounded-input border border-outline-variant px-3.5 py-2 text-xs font-semibold text-ink transition-colors hover:border-primary"
+                >
+                  Return
+                </Link>
+              </div>
+            </article>
+          </section>
+        )}
+
+        {/* Profile & Addresses */}
+        {tab === "profile" && (
+          <section className="flex flex-col gap-4 rounded-card border border-outline-variant bg-surface p-6 shadow-base">
+            <h2 className="font-display text-2xl text-ink">
+              Profile &amp; Saved Addresses
+            </h2>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div className="rounded-card border border-outline-variant p-4">
+                <span className="text-xs font-semibold text-primary">
+                  Default · India
+                </span>
+                <p className="mt-1 text-sm font-semibold text-ink">
+                  Aarav Mehta
+                </p>
+                <p className="text-xs text-variant">
+                  402 Indiranagar 100ft Rd, Bengaluru 560038
+                </p>
+              </div>
+              <div className="rounded-card border border-outline-variant p-4">
+                <span className="text-xs font-semibold text-variant">
+                  UK Studio
+                </span>
+                <p className="mt-1 text-sm font-semibold text-ink">
+                  Aarav Mehta
+                </p>
+                <p className="text-xs text-variant">
+                  24 Clerkenwell Green, London EC1R 0NA
+                </p>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* Wishlist */}
+        {tab === "wishlist" && (
+          <section className="flex flex-col gap-4 rounded-card border border-outline-variant bg-surface p-6 shadow-base">
+            <h2 className="font-display text-2xl text-ink">
+              Saved Wishlist ({WISHLIST_ITEMS.length})
+            </h2>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              {WISHLIST_ITEMS.map((item) => (
+                <article
+                  key={item.id}
+                  className="flex items-center gap-3.5 rounded-card border border-outline-variant p-4"
+                >
+                  <Link
+                    href={`/products/${item.id}`}
+                    className="relative h-16 w-16 shrink-0 overflow-hidden rounded-input bg-seafoam/40"
+                  >
+                    <Image
+                      src={item.image}
+                      alt={item.imageAlt}
+                      fill
+                      sizes="64px"
+                      className="object-cover"
+                    />
+                  </Link>
+                  <div className="min-w-0 flex-1">
+                    <Link
+                      href={`/products/${item.id}`}
+                      className="block truncate text-sm font-semibold text-ink hover:text-primary"
+                    >
+                      {item.title}
+                    </Link>
+                    <Price
+                      inr={item.priceInr}
+                      className="text-xs text-variant"
+                    />
+                  </div>
+                  <Link
+                    href="/cart"
+                    className="shrink-0 rounded-input bg-primary px-3 py-2 text-xs font-semibold text-surface transition-colors hover:bg-primary-container"
+                  >
+                    Move to cart
+                  </Link>
+                </article>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Security */}
+        {tab === "security" && (
+          <section className="flex flex-col gap-4 rounded-card border border-outline-variant bg-surface p-6 shadow-base">
+            <h2 className="font-display text-2xl text-ink">
+              Security &amp; Two-Factor Auth
+            </h2>
+            <div className="flex flex-wrap items-center justify-between gap-4 rounded-card border border-success bg-success-container/40 p-4">
+              <div>
+                <p className="text-sm font-semibold text-ink">
+                  Authenticator 2FA Active
+                </p>
+                <p className="text-xs text-variant">
+                  Protects sign-ins, payouts, and address edits
+                </p>
+              </div>
+              <Link
+                href="/auth/2fa"
+                className="rounded-input border border-outline-variant bg-surface px-3.5 py-2 text-xs font-semibold text-ink transition-colors hover:border-primary"
+              >
+                Manage 2FA
+              </Link>
+            </div>
+          </section>
+        )}
+
+        {/* Payment Settings */}
+        {tab === "payments" && (
+          <section className="flex flex-col gap-4 rounded-card border border-outline-variant bg-surface p-6 shadow-base">
+            <h2 className="font-display text-2xl text-ink">
+              Saved Payment Methods
+            </h2>
+            <div className="flex items-center justify-between gap-4 rounded-card border border-outline-variant p-4">
+              <div>
+                <p className="text-sm font-semibold text-ink">
+                  Razorpay UPI · aarav@okhdfcbank
+                </p>
+                <p className="text-xs text-variant">
+                  Primary instant checkout method
+                </p>
+              </div>
+              <span className="rounded-pill bg-primary-tint px-2.5 py-1 text-xs font-semibold text-primary">
+                Default
+              </span>
+            </div>
+          </section>
+        )}
+      </div>
+    </div>
+  );
+}

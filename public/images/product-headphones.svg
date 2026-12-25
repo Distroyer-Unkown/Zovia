@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1000" viewBox="0 0 800 1000" role="img" aria-label="Orbit ANC headphones">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#E8F5F2"/>
+      <stop offset="1" stop-color="#A9D6E5"/>
+    </linearGradient>
+    <linearGradient id="cup" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#33475B"/>
+      <stop offset="1" stop-color="#2C3E50"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="1000" fill="url(#bg)"/>
+  <g stroke="#007A8E" stroke-width="34" fill="none" stroke-linecap="round">
+    <path d="M220 430 C 220 250 580 250 580 430"/>
+  </g>
+  <g>
+    <rect x="170" y="410" width="120" height="180" rx="54" fill="url(#cup)"/>
+    <rect x="510" y="410" width="120" height="180" rx="54" fill="url(#cup)"/>
+    <ellipse cx="230" cy="500" rx="34" ry="54" fill="#006879"/>
+    <ellipse cx="570" cy="500" rx="34" ry="54" fill="#006879"/>
+    <circle cx="230" cy="500" r="12" fill="#5C4E4C"/>
+    <circle cx="570" cy="500" r="12" fill="#5C4E4C"/>
+  </g>
+  <rect x="250" y="470" width="300" height="26" rx="13" fill="#007A8E" opacity="0.85"/>
+  <text x="400" y="720" text-anchor="middle" font-family="Georgia, serif" font-size="26" letter-spacing="6" fill="#5C4E4C">ORBIT · ANC-700</text>
+</svg>

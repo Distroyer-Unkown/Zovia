@@ -1,0 +1,332 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { useCurrency } from "@/lib/currency";
+import { cn } from "@/lib/cn";
+import { ArrowLeft, Card, Globe, Shield, Upi } from "@/components/icons";
+
+type PayMethod = "upi" | "card" | "wallet" | "netbanking";
+
+const WALLETS = [
+  "Amazon Pay",
+  "PhonePe Wallet",
+  "Paytm Wallet",
+  "Mobikwik",
+] as const;
+
+const BANKS = [
+  "HDFC Bank",
+  "ICICI Bank",
+  "State Bank of India",
+  "Axis Bank",
+] as const;
+
+const PAYABLE_INR = 18312;
+
+function QrCodeGraphic() {
+  return (
+    <svg
+      viewBox="0 0 48 48"
+      className="h-14 w-14 text-ink"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <rect x="6" y="6" width="14" height="14" rx="2" />
+      <rect x="10" y="10" width="6" height="6" fill="currentColor" stroke="none" />
+      <rect x="28" y="6" width="14" height="14" rx="2" />
+      <rect x="32" y="10" width="6" height="6" fill="currentColor" stroke="none" />
+      <rect x="6" y="28" width="14" height="14" rx="2" />
+      <rect x="10" y="32" width="6" height="6" fill="currentColor" stroke="none" />
+      <path d="M28 28h5v5h-5zM37 28h5v5h-5zM28 37h5v5h-5zM37 37h5v5h-5z" />
+    </svg>
+  );
+}
+
+export function RazorpayPaymentClient() {
+  const { formatPrice } = useCurrency();
+
+  const [method, setMethod] = useState<PayMethod>("upi");
+  const [selectedWallet, setSelectedWallet] = useState<string>(WALLETS[0]);
+  const [selectedBank, setSelectedBank] = useState<string>(BANKS[0]);
+  const [upiId, setUpiId] = useState("");
+  const [showError, setShowError] = useState(false);
+
+  const tabs: { id: PayMethod; label: string; icon: typeof Upi }[] = [
+    { id: "upi", label: "UPI / QR (GPay, PhonePe)", icon: Upi },
+    { id: "card", label: "Cards (Visa, Mastercard, RuPay)", icon: Card },
+    { id: "wallet", label: "Wallets", icon: Globe },
+    { id: "netbanking", label: "Net Banking", icon: Shield },
+  ];
+
+  return (
+    <>
+      <header className="border-b border-outline-variant bg-surface">
+        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4">
+          <Link
+            href="/checkout"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-ink transition-colors hover:text-primary"
+          >
+            <ArrowLeft className="h-4.5 w-4.5" />
+            <span>Back to checkout</span>
+          </Link>
+          <div className="flex items-center gap-2.5">
+            <span className="rounded-input bg-primary-tint px-2.5 py-1 text-xs font-semibold text-on-primary-tint">
+              Razorpay Trusted
+            </span>
+            <span className="hidden text-xs text-variant sm:inline">
+              PCI-DSS Compliant
+            </span>
+          </div>
+        </div>
+      </header>
+
+      <main
+        id="main"
+        className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-4 py-8"
+      >
+        <div className="grid grid-cols-1 overflow-hidden rounded-card border border-outline-variant bg-surface shadow-base md:grid-cols-12">
+          {/* Left Razorpay Merchant & Methods Sidebar */}
+          <div className="flex flex-col justify-between gap-6 bg-ink p-6 text-white md:col-span-5">
+            <div className="flex flex-col gap-5">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-input bg-primary font-display text-xl text-white">
+                  Z
+                </div>
+                <div>
+                  <p className="text-sm font-semibold text-white">
+                    Zovia Marketplace
+                  </p>
+                  <p className="font-mono text-xs text-white/70">
+                    Order #ZOV-2026-84912
+                  </p>
+                </div>
+              </div>
+
+              <div className="rounded-card bg-white/10 p-4">
+                <span className="block text-xs text-white/75">
+                  Payable Amount
+                </span>
+                <span className="font-display text-3xl font-semibold tabular-nums text-white">
+                  {formatPrice(PAYABLE_INR)}
+                </span>
+              </div>
+
+              <nav aria-label="Payment methods" className="flex flex-col gap-1.5">
+                {tabs.map((t) => {
+                  const Icon = t.icon;
+                  const active = method === t.id;
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => setMethod(t.id)}
+                      className={cn(
+                        "flex items-center gap-3 rounded-input px-3.5 py-3 text-left text-sm font-medium transition-colors",
+                        active
+                          ? "bg-primary text-white"
+                          : "text-white/75 hover:bg-white/10 hover:text-white",
+                      )}
+                    >
+                      <Icon className="h-4.5 w-4.5 shrink-0" />
+                      <span>{t.label}</span>
+                    </button>
+                  );
+                })}
+              </nav>
+            </div>
+
+            <p className="text-xs text-white/65">
+              Secured by Razorpay · Buyer Protection active
+            </p>
+          </div>
+
+          {/* Right Payment Form Panel */}
+          <div className="flex flex-col justify-between gap-6 p-6 sm:p-8 md:col-span-7">
+            {/* UPI Panel */}
+            {method === "upi" && (
+              <div className="flex flex-col gap-4">
+                <h1 className="font-display text-2xl text-ink">Pay with UPI</h1>
+                <div className="flex items-center gap-4 rounded-card border border-outline-variant bg-background/60 p-4">
+                  <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-input border border-outline-variant bg-surface">
+                    <QrCodeGraphic />
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold text-ink">
+                      Scan QR with any UPI app
+                    </p>
+                    <p className="mt-0.5 text-xs text-variant">
+                      Google Pay, PhonePe, Paytm, BHIM
+                    </p>
+                  </div>
+                </div>
+                <label className="flex flex-col gap-1.5">
+                  <span className="text-xs font-semibold text-ink">
+                    Or enter UPI ID / VPA
+                  </span>
+                  <input
+                    type="text"
+                    value={upiId}
+                    onChange={(e) => setUpiId(e.target.value)}
+                    placeholder="aarav@okhdfcbank"
+                    className="rounded-input border border-outline-variant bg-surface px-3 py-2.5 font-mono text-sm text-ink placeholder:text-variant/60 focus:border-primary focus:outline-none"
+                  />
+                </label>
+              </div>
+            )}
+
+            {/* Card Panel */}
+            {method === "card" && (
+              <div className="flex flex-col gap-4">
+                <h2 className="font-display text-2xl text-ink">
+                  Pay with Credit or Debit Card
+                </h2>
+                <label className="flex flex-col gap-1.5">
+                  <span className="text-xs font-semibold text-ink">
+                    Card Number
+                  </span>
+                  <input
+                    type="text"
+                    placeholder="4532 •••• •••• 8841"
+                    className="rounded-input border border-outline-variant bg-surface px-3 py-2.5 font-mono text-sm text-ink placeholder:text-variant/60 focus:border-primary focus:outline-none"
+                  />
+                </label>
+                <div className="grid grid-cols-2 gap-4">
+                  <label className="flex flex-col gap-1.5">
+                    <span className="text-xs font-semibold text-ink">
+                      Expiry (MM/YY)
+                    </span>
+                    <input
+                      type="text"
+                      placeholder="08/29"
+                      className="rounded-input border border-outline-variant bg-surface px-3 py-2.5 font-mono text-sm text-ink placeholder:text-variant/60 focus:border-primary focus:outline-none"
+                    />
+                  </label>
+                  <label className="flex flex-col gap-1.5">
+                    <span className="text-xs font-semibold text-ink">CVV</span>
+                    <input
+                      type="password"
+                      placeholder="•••"
+                      className="rounded-input border border-outline-variant bg-surface px-3 py-2.5 font-mono text-sm text-ink placeholder:text-variant/60 focus:border-primary focus:outline-none"
+                    />
+                  </label>
+                </div>
+                <label className="flex cursor-pointer items-center gap-2 text-xs text-variant">
+                  <input
+                    type="checkbox"
+                    defaultChecked
+                    className="h-4 w-4 rounded border-outline-variant text-primary accent-primary"
+                  />
+                  <span>
+                    Tokenize &amp; save card securely per RBI guidelines
+                  </span>
+                </label>
+              </div>
+            )}
+
+            {/* Wallet Panel */}
+            {method === "wallet" && (
+              <div className="flex flex-col gap-4">
+                <h2 className="font-display text-2xl text-ink">
+                  Select Wallet
+                </h2>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {WALLETS.map((w) => {
+                    const active = selectedWallet === w;
+                    return (
+                      <label
+                        key={w}
+                        className={cn(
+                          "flex cursor-pointer items-center gap-2.5 rounded-input p-3.5 transition-colors",
+                          active
+                            ? "border-2 border-primary bg-primary-tint/40"
+                            : "border border-outline-variant hover:border-primary",
+                        )}
+                      >
+                        <input
+                          type="radio"
+                          name="wallet"
+                          checked={active}
+                          onChange={() => setSelectedWallet(w)}
+                          className="h-4 w-4 text-primary accent-primary"
+                        />
+                        <span className="text-sm font-medium text-ink">{w}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Net Banking Panel */}
+            {method === "netbanking" && (
+              <div className="flex flex-col gap-4">
+                <h2 className="font-display text-2xl text-ink">Net Banking</h2>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {BANKS.map((b) => {
+                    const active = selectedBank === b;
+                    return (
+                      <label
+                        key={b}
+                        className={cn(
+                          "flex cursor-pointer items-center gap-2.5 rounded-input p-3.5 transition-colors",
+                          active
+                            ? "border-2 border-primary bg-primary-tint/40"
+                            : "border border-outline-variant hover:border-primary",
+                        )}
+                      >
+                        <input
+                          type="radio"
+                          name="bank"
+                          checked={active}
+                          onChange={() => setSelectedBank(b)}
+                          className="h-4 w-4 text-primary accent-primary"
+                        />
+                        <span className="text-sm font-medium text-ink">{b}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Payment Status Feedback */}
+            {showError && (
+              <div
+                role="alert"
+                className="rounded-input bg-error-container px-4 py-3 text-xs font-medium text-error"
+              >
+                Bank gateway timed out. Please retry or choose UPI for instant
+                confirmation.
+              </div>
+            )}
+
+            {/* Actions */}
+            <div className="flex flex-col gap-3 border-t border-outline-variant pt-4">
+              <Link
+                href="/orders/confirmation"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-input bg-primary px-6 py-3.5 text-sm font-semibold text-surface shadow-base transition-colors hover:bg-primary-container"
+              >
+                <Shield className="h-4.5 w-4.5" />
+                <span>Pay {formatPrice(PAYABLE_INR)} Now</span>
+              </Link>
+              <button
+                type="button"
+                onClick={() => setShowError((prev) => !prev)}
+                className="text-center text-xs text-variant transition-colors hover:text-primary"
+              >
+                {showError
+                  ? "Hide simulated failure state"
+                  : "Simulate payment failure state"}
+              </button>
+            </div>
+          </div>
+        </div>
+      </main>
+    </>
+  );
+}
