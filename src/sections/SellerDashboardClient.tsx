@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { apiFetch } from "@/lib/api";
 import { useCurrency } from "@/lib/currency";
@@ -51,8 +51,36 @@ export function SellerDashboardClient() {
 
   const [showAddForm, setShowAddForm] = useState(false);
   const [activeProducts, setActiveProducts] = useState(48);
+  const [planName, setPlanName] = useState("Growth Pro");
+  const [planFeeInr, setPlanFeeInr] = useState(1499);
+  const [commissionPct, setCommissionPct] = useState("3.5%");
   const [newTitle, setNewTitle] = useState("");
   const [newPrice, setNewPrice] = useState("");
+
+  useEffect(() => {
+    apiFetch<{
+      activeProducts: number;
+      seller: {
+        planId: "starter" | "pro" | "enterprise";
+        monthlyFeeInr: number;
+        commissionRate: number;
+      };
+    }>("/api/seller/overview")
+      .then((res) => {
+        if (typeof res.activeProducts === "number") {
+          setActiveProducts(res.activeProducts);
+        }
+        const names = {
+          starter: "Starter",
+          pro: "Growth Pro",
+          enterprise: "Global Enterprise",
+        } as const;
+        setPlanName(names[res.seller.planId]);
+        setPlanFeeInr(res.seller.monthlyFeeInr);
+        setCommissionPct(`${(res.seller.commissionRate * 100).toFixed(1)}%`);
+      })
+      .catch(() => {});
+  }, []);
 
   async function handleAddProduct(e: FormEvent) {
     e.preventDefault();
@@ -103,7 +131,7 @@ export function SellerDashboardClient() {
 
           <div className="flex items-center gap-3">
             <span className="rounded-pill bg-primary-tint px-3 py-1 text-xs font-semibold text-primary">
-              Growth Pro Plan
+              {planName} Plan
             </span>
             <Link
               href="/"
@@ -273,10 +301,11 @@ export function SellerDashboardClient() {
             <h2 className="font-display text-2xl text-ink">Subscription</h2>
             <div className="rounded-card border border-primary bg-primary-tint/50 p-4">
               <p className="text-sm font-semibold text-primary">
-                Growth Pro · {formatPrice(1499)}/mo
+                {planName} · {formatPrice(planFeeInr)}/mo
               </p>
               <p className="mt-1 text-xs text-variant">
-                Next billing: Jan 24, 2027 · 3.5% commission rate active
+                Next billing: Jan 24, 2027 · {commissionPct} commission rate
+                active
               </p>
             </div>
             <Link

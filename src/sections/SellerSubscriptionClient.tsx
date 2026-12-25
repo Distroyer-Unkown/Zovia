@@ -1,8 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { apiFetch } from "@/lib/api";
 import { useCurrency } from "@/lib/currency";
 import { cn } from "@/lib/cn";
+import { useToast } from "@/components/Toast";
 import { Check } from "@/components/icons";
 
 interface Plan {
@@ -59,6 +62,8 @@ const PLANS: Plan[] = [
 ];
 
 export function SellerSubscriptionClient() {
+  const router = useRouter();
+  const { toast } = useToast();
   const { formatPrice } = useCurrency();
 
   return (
@@ -170,8 +175,24 @@ export function SellerSubscriptionClient() {
                 </ul>
               </div>
 
-              <Link
-                href="/sell/dashboard"
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    await apiFetch("/api/seller/subscription", {
+                      method: "POST",
+                      body: JSON.stringify({ planId: plan.id }),
+                    });
+                    toast(`${plan.name} plan activated`);
+                    router.push("/sell/dashboard");
+                  } catch (err) {
+                    toast(
+                      err instanceof Error
+                        ? err.message
+                        : "Could not update subscription.",
+                    );
+                  }
+                }}
                 className={cn(
                   "w-full rounded-input py-3 text-center text-sm font-semibold transition-colors",
                   plan.featured
@@ -180,7 +201,7 @@ export function SellerSubscriptionClient() {
                 )}
               >
                 {plan.cta}
-              </Link>
+              </button>
             </article>
           ))}
         </div>

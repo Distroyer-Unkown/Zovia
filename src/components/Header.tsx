@@ -2,12 +2,15 @@
 
 import {
   useCallback,
+  useEffect,
   useRef,
+  useState,
   type KeyboardEvent,
   type ReactNode,
 } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { apiFetch, ZOVIA_SYNC_EVENT } from "@/lib/api";
 import { NAV_TABS } from "@/lib/data";
 import { cn } from "@/lib/cn";
 import { useToast } from "./Toast";
@@ -21,6 +24,28 @@ export function Header() {
   const router = useRouter();
   const active = pathname.startsWith("/products") ? "All Products" : "Discover";
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const [cartCount, setCartCount] = useState(3);
+  const [wishlistCount, setWishlistCount] = useState(2);
+  const [userName, setUserName] = useState("Aarav");
+
+  useEffect(() => {
+    function syncCounts() {
+      apiFetch<{ totalQty: number }>("/api/cart")
+        .then((d) => setCartCount(d.totalQty))
+        .catch(() => {});
+      apiFetch<{ ids: string[] }>("/api/wishlist")
+        .then((d) => setWishlistCount(d.ids.length))
+        .catch(() => {});
+      apiFetch<{ user: { name: string } | null }>("/api/auth/session")
+        .then((d) => {
+          if (d.user?.name) setUserName(d.user.name.split(" ")[0]);
+        })
+        .catch(() => {});
+    }
+    syncCounts();
+    window.addEventListener(ZOVIA_SYNC_EVENT, syncCounts);
+    return () => window.removeEventListener(ZOVIA_SYNC_EVENT, syncCounts);
+  }, []);
 
   const navigateTab = useCallback(
     (tab: string) => {
@@ -104,30 +129,35 @@ export function Header() {
           {/* User */}
           <Link
             href="/account"
-            aria-label="Your account, Aarav"
+            aria-label={`Your account, ${userName}`}
             className="hidden h-11 items-center gap-2 rounded-pill border border-transparent px-1.5 text-left transition-colors duration-150 hover:border-outline-variant sm:flex"
           >
             <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-sm font-semibold text-surface">
-              A
+              {userName[0]?.toUpperCase() ?? "A"}
             </span>
             <span className="hidden text-sm font-medium text-ink lg:block">
-              Aarav
+              {userName}
             </span>
           </Link>
 
           {/* Wishlist */}
-          <WishlistButton label="Wishlist, 2 items" badge="2">
+          <WishlistButton
+            label={`Wishlist, ${wishlistCount} items`}
+            badge={String(wishlistCount)}
+          >
             <Heart className="h-5 w-5" />
           </WishlistButton>
 
           {/* Cart */}
           <Link
             href="/cart"
-            aria-label="Shopping cart, 3 items"
+            aria-label={`Shopping cart, ${cartCount} items`}
             className="relative inline-flex items-center gap-1.5 rounded-input bg-primary-tint px-3 py-2 text-on-primary-tint transition-colors duration-150 hover:bg-primary/15"
           >
             <Cart className="h-5 w-5" />
-            <span className="text-sm font-semibold tabular-nums">3</span>
+            <span className="text-sm font-semibold tabular-nums">
+              {cartCount}
+            </span>
           </Link>
         </div>
       </div>

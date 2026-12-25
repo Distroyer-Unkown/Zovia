@@ -1,7 +1,10 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { apiFetch } from "@/lib/api";
 import { useCurrency } from "@/lib/currency";
 import { Price } from "@/components/Price";
 import { Check, Shipping } from "@/components/icons";
@@ -55,7 +58,52 @@ const ORDER_ITEMS = [
 ];
 
 export function OrderConfirmationClient() {
+  const searchParams = useSearchParams();
+  const orderIdParam = searchParams.get("orderId");
   const { currency, formatPrice } = useCurrency();
+
+  const [orderId, setOrderId] = useState(orderIdParam ?? "ZOV-2026-84912");
+  const [awb, setAwb] = useState("BLR-99201482");
+  const [totalInr, setTotalInr] = useState(18312);
+  const [items, setItems] = useState(ORDER_ITEMS);
+
+  useEffect(() => {
+    if (!orderIdParam) return;
+    apiFetch<{
+      order: {
+        id: string;
+        awb?: string;
+        totalInr: number;
+        items: Array<{
+          productId: string;
+          title: string;
+          maker: string;
+          unitPriceInr: number;
+          qty: number;
+          image: string;
+        }>;
+      };
+    }>(`/api/orders/${encodeURIComponent(orderIdParam)}`)
+      .then((res) => {
+        setOrderId(res.order.id);
+        if (res.order.awb) setAwb(res.order.awb);
+        setTotalInr(res.order.totalInr);
+        if (res.order.items.length > 0) {
+          setItems(
+            res.order.items.map((it, idx) => ({
+              id: `oi-${idx}`,
+              productId: it.productId,
+              title: it.title,
+              meta: `Qty: ${it.qty} · ${it.maker}`,
+              priceInr: it.unitPriceInr * it.qty,
+              image: it.image,
+              imageAlt: it.title,
+            })),
+          );
+        }
+      })
+      .catch(() => {});
+  }, [orderIdParam]);
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
@@ -70,7 +118,7 @@ export function OrderConfirmationClient() {
               Payment Confirmed via Razorpay UPI
             </span>
             <h1 className="font-display text-2xl leading-tight text-ink sm:text-3xl lg:text-4xl">
-              Thank you, Aarav! Order #ZOV-2026-84912
+              Thank you, Aarav! Order #{orderId}
             </h1>
             <p className="text-sm text-variant">
               Confirmation sent to aarav.mehta@zovia-user.in · Estimated
@@ -100,7 +148,7 @@ export function OrderConfirmationClient() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="font-display text-2xl text-ink">Shipment Tracking</h2>
           <span className="rounded-pill bg-primary-tint px-3 py-1 font-mono text-xs font-medium text-on-primary-tint">
-            AWB: BLR-99201482
+            AWB: {awb}
           </span>
         </div>
 
@@ -157,7 +205,7 @@ export function OrderConfirmationClient() {
         <section className="flex flex-col gap-4 rounded-card border border-outline-variant bg-surface p-6 shadow-base md:col-span-7">
           <h2 className="font-display text-xl text-ink">Items in this order</h2>
           <div className="flex flex-col divide-y divide-outline-variant/70">
-            {ORDER_ITEMS.map((item) => (
+            {items.map((item) => (
               <div
                 key={item.id}
                 className="flex items-center gap-4 py-3 first:pt-0 last:pb-0"
@@ -200,7 +248,7 @@ export function OrderConfirmationClient() {
           </p>
           <div className="mt-2 flex items-center justify-between border-t border-outline-variant pt-3 text-sm font-semibold text-ink">
             <span>Total Paid ({currency})</span>
-            <span className="tabular-nums">{formatPrice(18312)}</span>
+            <span className="tabular-nums">{formatPrice(totalInr)}</span>
           </div>
         </section>
       </div>

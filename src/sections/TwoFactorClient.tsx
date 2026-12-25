@@ -2,6 +2,8 @@
 
 import { useRef, useState, type KeyboardEvent } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { apiFetch, emitZoviaSync } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { useToast } from "@/components/Toast";
 import { Copy, Shield } from "@/components/icons";
@@ -39,6 +41,7 @@ function QrCodeSvg() {
 }
 
 export function TwoFactorClient() {
+  const router = useRouter();
   const { toast } = useToast();
 
   const [tab, setTab] = useState<TwoFactorTab>("verify");
@@ -176,13 +179,32 @@ export function TwoFactorClient() {
                 ))}
               </div>
 
-              <Link
-                href="/account"
-                onClick={() => toast("2FA verified — signed in as Aarav Mehta")}
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    await apiFetch("/api/auth/2fa", {
+                      method: "POST",
+                      body: JSON.stringify({
+                        action: "verify",
+                        code: code.join(""),
+                      }),
+                    });
+                    emitZoviaSync();
+                    toast("2FA verified — signed in as Aarav Mehta");
+                    router.push("/account");
+                  } catch (err) {
+                    toast(
+                      err instanceof Error
+                        ? err.message
+                        : "Invalid 2FA code.",
+                    );
+                  }
+                }}
                 className="w-full rounded-input bg-primary py-3 text-center text-sm font-semibold text-surface transition-colors hover:bg-primary-container"
               >
                 Verify &amp; sign in
-              </Link>
+              </button>
             </div>
           )}
 
@@ -231,9 +253,21 @@ export function TwoFactorClient() {
 
               <button
                 type="button"
-                onClick={() => {
-                  setActivated(true);
-                  toast("Two-factor authentication enabled");
+                onClick={async () => {
+                  try {
+                    await apiFetch("/api/auth/2fa", {
+                      method: "POST",
+                      body: JSON.stringify({ action: "enable" }),
+                    });
+                    setActivated(true);
+                    toast("Two-factor authentication enabled");
+                  } catch (err) {
+                    toast(
+                      err instanceof Error
+                        ? err.message
+                        : "Could not enable 2FA.",
+                    );
+                  }
                 }}
                 className="w-full rounded-input bg-primary py-3 text-sm font-semibold text-surface transition-colors hover:bg-primary-container"
               >

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, emitZoviaSync } from "@/lib/api";
 import { useCurrency } from "@/lib/currency";
 import { cn } from "@/lib/cn";
 import { Price } from "@/components/Price";
@@ -106,7 +106,9 @@ export function ShoppingCartClient() {
     void apiFetch("/api/cart", {
       method: "PATCH",
       body: JSON.stringify({ itemId: id, qty: nextQty }),
-    }).catch(() => {});
+    })
+      .then(() => emitZoviaSync())
+      .catch(() => {});
   }
 
   function removeItem(item: CartItem) {
@@ -114,7 +116,9 @@ export function ShoppingCartClient() {
     toast(`Removed ${item.title} from cart`);
     void apiFetch(`/api/cart?itemId=${encodeURIComponent(item.id)}`, {
       method: "DELETE",
-    }).catch(() => {});
+    })
+      .then(() => emitZoviaSync())
+      .catch(() => {});
   }
 
   async function handleApplyCoupon() {

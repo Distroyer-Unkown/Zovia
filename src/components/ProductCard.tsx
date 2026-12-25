@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import type { Product } from "@/types";
+import { apiFetch, emitZoviaSync } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { EASE_SURFACE, DUR, usePrefersReducedMotion } from "@/lib/motion";
 import { Price } from "./Price";
@@ -81,6 +82,12 @@ export function ProductCard({
                     ? `${product.title} saved to wishlist`
                     : `${product.title} removed from wishlist`,
                 );
+                void apiFetch("/api/wishlist", {
+                  method: "POST",
+                  body: JSON.stringify({ productId: product.id }),
+                })
+                  .then(() => emitZoviaSync())
+                  .catch(() => {});
               }}
               aria-label={wishlisted ? "Remove from wishlist" : "Save to wishlist"}
               aria-pressed={wishlisted}
@@ -124,11 +131,19 @@ export function ProductCard({
 
           <button
             type="button"
-            onClick={() =>
-              onAddToCart
-                ? onAddToCart(product)
-                : toast(`${product.title} added to cart`)
-            }
+            onClick={() => {
+              if (onAddToCart) {
+                onAddToCart(product);
+              } else {
+                toast(`${product.title} added to cart`);
+                void apiFetch("/api/cart", {
+                  method: "POST",
+                  body: JSON.stringify({ productId: product.id, qty: 1 }),
+                })
+                  .then(() => emitZoviaSync())
+                  .catch(() => {});
+              }
+            }}
             aria-label={`Add ${product.title} to cart`}
             className="mt-3 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-input border border-outline-variant bg-surface text-xs font-semibold text-ink transition-all duration-150 hover:border-primary hover:bg-primary hover:text-surface active:scale-[0.99]"
           >

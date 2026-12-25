@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import type { CatalogCategory, Product, SellerRegion } from "@/types";
+import { apiFetch } from "@/lib/api";
 import { CATALOG_PRODUCTS } from "@/lib/data";
 import { useCurrency } from "@/lib/currency";
 import { cn } from "@/lib/cn";
@@ -50,7 +51,18 @@ export function ProductListingClient() {
   const initialCategoryParam = searchParams.get("category");
   const initialQueryParam = searchParams.get("q") ?? "";
 
+  const [allProducts, setAllProducts] = useState<Product[]>(CATALOG_PRODUCTS);
   const [viewState, setViewState] = useState<CatalogViewState>("ready");
+
+  useEffect(() => {
+    apiFetch<{ items: Product[] }>("/api/products?pageSize=50")
+      .then((data) => {
+        if (Array.isArray(data.items) && data.items.length > 0) {
+          setAllProducts(data.items);
+        }
+      })
+      .catch(() => {});
+  }, []);
   const [searchQuery, setSearchQuery] = useState(initialQueryParam);
   const [selectedCategories, setSelectedCategories] = useState<CatalogCategory[]>(
     () => mapNavTabToCategory(initialCategoryParam),
@@ -84,15 +96,15 @@ export function ProductListingClient() {
       "Home & Kitchen": 0,
       "Travel & Footwear": 0,
     };
-    for (const p of CATALOG_PRODUCTS) {
+    for (const p of allProducts) {
       if (p.category) counts[p.category] += 1;
     }
     return counts;
-  }, []);
+  }, [allProducts]);
 
   const filteredProducts = useMemo<Product[]>(() => {
     const q = searchQuery.trim().toLowerCase();
-    const list = CATALOG_PRODUCTS.filter((p) => {
+    const list = allProducts.filter((p) => {
       if (
         selectedCategories.length > 0 &&
         p.category &&
@@ -133,6 +145,7 @@ export function ProductListingClient() {
     return sorted;
   }, [
     searchQuery,
+    allProducts,
     selectedCategories,
     maxPriceInr,
     minRating,

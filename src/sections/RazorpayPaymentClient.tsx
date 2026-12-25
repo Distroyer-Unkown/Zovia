@@ -1,9 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { apiFetch, emitZoviaSync } from "@/lib/api";
 import { useCurrency } from "@/lib/currency";
 import { cn } from "@/lib/cn";
+import { useToast } from "@/components/Toast";
 import { ArrowLeft, Card, Globe, Shield, Upi } from "@/components/icons";
 
 type PayMethod = "upi" | "card" | "wallet" | "netbanking";
@@ -48,13 +51,32 @@ function QrCodeGraphic() {
 }
 
 export function RazorpayPaymentClient() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const { toast } = useToast();
   const { formatPrice } = useCurrency();
 
+  const orderIdParam = searchParams.get("orderId");
+  const [orderId, setOrderId] = useState(orderIdParam ?? "ZOV-2026-84912");
+  const [payableInr, setPayableInr] = useState(PAYABLE_INR);
   const [method, setMethod] = useState<PayMethod>("upi");
   const [selectedWallet, setSelectedWallet] = useState<string>(WALLETS[0]);
   const [selectedBank, setSelectedBank] = useState<string>(BANKS[0]);
   const [upiId, setUpiId] = useState("");
   const [showError, setShowError] = useState(false);
+  const [paying, setPaying] = useState(false);
+
+  useEffect(() => {
+    if (!orderIdParam) return;
+    apiFetch<{ order: { id: string; totalInr: number } }>(
+      `/api/orders/${encodeURIComponent(orderIdParam)}`,
+    )
+      .then((res) => {
+        setOrderId(res.order.id);
+        setPayableInr(res.order.totalInr);
+      })
+      .catch(() => {});
+  }, [orderIdParam]);
 
   const tabs: { id: PayMethod; label: string; icon: typeof Upi }[] = [
     { id: "upi", label: "UPI / QR (GPay, PhonePe)", icon: Upi },
@@ -102,7 +124,7 @@ export function RazorpayPaymentClient() {
                     Zovia Marketplace
                   </p>
                   <p className="font-mono text-xs text-white/70">
-                    Order #ZOV-2026-84912
+                    Order #{orderId}
                   </p>
                 </div>
               </div>
@@ -112,7 +134,7 @@ export function RazorpayPaymentClient() {
                   Payable Amount
                 </span>
                 <span className="font-display text-3xl font-semibold tabular-nums text-white">
-                  {formatPrice(PAYABLE_INR)}
+                  {formatPrice(payableInr)}
                 </span>
               </div>
 
@@ -307,13 +329,45 @@ export function RazorpayPaymentClient() {
 
             {/* Actions */}
             <div className="flex flex-col gap-3 border-t border-outline-variant pt-4">
-              <Link
-                href="/orders/confirmation"
-                className="inline-flex w-full items-center justify-center gap-2 rounded-input bg-primary px-6 py-3.5 text-sm font-semibold text-surface shadow-base transition-colors hover:bg-primary-container"
+              <button
+                type="button"
+                disabled={paying}
+                onClick={async () => {
+                  setPaying(true);
+                  setShowError(false);
+                  try {
+                    const res = await apiFetch<{ order: { id: string } }>(
+                      "/api/payments/razorpay/verify",
+                      {
+                        method: "POST",
+                        body: JSON.stringify({
+                          orderId: orderIdParam ?? undefined,
+                          method,
+                        }),
+                      },
+                    );
+                    emitZoviaSync();
+                    toast("Payment confirmed via Razorpay!");
+                    router.push(
+                      `/orders/confirmation?orderId=${encodeURIComponent(res.order.id)}`,
+                    );
+                  } catch (err) {
+                    setShowError(true);
+                    toast(
+                      err instanceof Error ? err.message : "Payment failed.",
+                    );
+                    setPaying(false);
+                  }
+                }}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-input bg-primary px-6 py-3.5 text-sm font-semibold text-surface shadow-base transition-colors hover:bg-primary-container disabled:opacity-60"
               >
                 <Shield className="h-4.5 w-4.5" />
-                <span>Pay {formatPrice(PAYABLE_INR)} Now</span>
-              </Link>
+                <span>
+                  {paying
+                    ? "Authorizing payment…"
+                    : `Pay ${formatPrice(payableInr)} Now`}
+                </span>
+              </button>
               <button
                 type="button"
                 onClick={() => setShowError((prev) => !prev)}

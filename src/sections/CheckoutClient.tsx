@@ -1,10 +1,13 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import type { CurrencyCode } from "@/types";
+import { apiFetch } from "@/lib/api";
 import { useCurrency } from "@/lib/currency";
 import { cn } from "@/lib/cn";
+import { useToast } from "@/components/Toast";
 import { ArrowLeft, Lock } from "@/components/icons";
 
 interface AddressOption {
@@ -57,12 +60,37 @@ const CHECKOUT_ITEMS = [
 ];
 
 export function CheckoutClient() {
+  const router = useRouter();
+  const { toast } = useToast();
   const { currency, select, formatPrice } = useCurrency();
 
+  const [checkoutItems, setCheckoutItems] = useState(CHECKOUT_ITEMS);
   const [selectedAddress, setSelectedAddress] = useState("home");
   const [selectedShipping, setSelectedShipping] = useState("express");
   const [couponInput, setCouponInput] = useState("SAVE20");
   const [appliedCoupon, setAppliedCoupon] = useState<string | null>("SAVE20");
+  const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    apiFetch<{
+      items: Array<{ id: string; title: string; qty: number; lineTotalInr: number }>;
+      couponCode: string | null;
+    }>("/api/cart")
+      .then((data) => {
+        if (Array.isArray(data.items) && data.items.length > 0) {
+          setCheckoutItems(
+            data.items.map((i) => ({
+              id: i.id,
+              title: `${i.title} × ${i.qty}`,
+              priceInr: i.lineTotalInr,
+            })),
+          );
+          setAppliedCoupon(data.couponCode);
+          setCouponInput(data.couponCode ?? "");
+        }
+      })
+      .catch(() => {});
+  }, []);
   const [couponFeedback, setCouponFeedback] = useState<{
     text: string;
     valid: boolean;
@@ -72,8 +100,8 @@ export function CheckoutClient() {
   });
 
   const subtotalInr = useMemo(
-    () => CHECKOUT_ITEMS.reduce((sum, item) => sum + item.priceInr, 0),
-    [],
+    () => checkoutItems.reduce((sum, item) => sum + item.priceInr, 0),
+    [checkoutItems],
   );
 
   const discountInr = useMemo(() => {
@@ -308,7 +336,7 @@ export function CheckoutClient() {
           <h2 className="font-display text-2xl text-ink">Order Summary</h2>
 
           <div className="flex flex-col gap-2.5 border-b border-outline-variant pb-4">
-            {CHECKOUT_ITEMS.map((item) => (
+            {checkoutItems.map((item) => (
               <div
                 key={item.id}
                 className="flex items-center justify-between gap-2 text-sm"
@@ -361,13 +389,45 @@ export function CheckoutClient() {
             </span>
           </div>
 
-          <Link
-            href="/payment"
-            className="inline-flex w-full items-center justify-center gap-2 rounded-input bg-primary px-6 py-3.5 text-sm font-semibold text-surface shadow-base transition-colors hover:bg-primary-container"
+          <button
+            type="button"
+            disabled={submitting}
+            onClick={async () => {
+              setSubmitting(true);
+              try {
+                const res = await apiFetch<{ order: { id: string } }>(
+                  "/api/checkout",
+                  {
+                    method: "POST",
+                    body: JSON.stringify({
+                      addressId: selectedAddress,
+                      shippingMethod: selectedShipping,
+                      currency,
+                      couponCode: appliedCoupon,
+                    }),
+                  },
+                );
+                router.push(
+                  `/payment?orderId=${encodeURIComponent(res.order.id)}`,
+                );
+              } catch (err) {
+                toast(
+                  err instanceof Error
+                    ? err.message
+                    : "Could not create checkout order.",
+                );
+                setSubmitting(false);
+              }
+            }}
+            className="inline-flex w-full items-center justify-center gap-2 rounded-input bg-primary px-6 py-3.5 text-sm font-semibold text-surface shadow-base transition-colors hover:bg-primary-container disabled:opacity-60"
           >
             <Lock className="h-4 w-4" />
-            <span>Pay {formatPrice(payableTotalInr)} with Razorpay</span>
-          </Link>
+            <span>
+              {submitting
+                ? "Creating order…"
+                : `Pay ${formatPrice(payableTotalInr)} with Razorpay`}
+            </span>
+          </button>
         </aside>
       </main>
     </>

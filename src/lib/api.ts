@@ -7,6 +7,14 @@ export interface ApiResponse<T> {
   };
 }
 
+export const ZOVIA_SYNC_EVENT = "zovia:sync";
+
+export function emitZoviaSync() {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event(ZOVIA_SYNC_EVENT));
+  }
+}
+
 export async function apiFetch<T>(
   path: string,
   init?: RequestInit,

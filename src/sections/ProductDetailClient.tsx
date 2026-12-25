@@ -4,6 +4,7 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import type { Product, ProductEdition, ProductReview } from "@/types";
+import { apiFetch, emitZoviaSync } from "@/lib/api";
 import { useCurrency } from "@/lib/currency";
 import { cn } from "@/lib/cn";
 import { Price } from "@/components/Price";
@@ -270,11 +271,21 @@ export function ProductDetailClient({ product }: { product: Product }) {
           <div className="flex items-center gap-3">
             <button
               type="button"
-              onClick={() =>
+              onClick={() => {
                 toast(
                   `${product.title} (${selectedEdition.label}) added to cart`,
-                )
-              }
+                );
+                void apiFetch("/api/cart", {
+                  method: "POST",
+                  body: JSON.stringify({
+                    productId: product.id,
+                    variant: `${selectedColor.split("&")[0].trim()} · ${selectedEdition.label}`,
+                    qty: 1,
+                  }),
+                })
+                  .then(() => emitZoviaSync())
+                  .catch(() => {});
+              }}
               className="inline-flex flex-1 items-center justify-center gap-2 rounded-input bg-primary px-6 py-3.5 text-sm font-semibold text-surface shadow-base transition-colors hover:bg-primary-container"
             >
               <Cart className="h-4.5 w-4.5" />
@@ -290,6 +301,12 @@ export function ProductDetailClient({ product }: { product: Product }) {
                     ? `${product.title} saved to wishlist`
                     : `${product.title} removed from wishlist`,
                 );
+                void apiFetch("/api/wishlist", {
+                  method: "POST",
+                  body: JSON.stringify({ productId: product.id }),
+                })
+                  .then(() => emitZoviaSync())
+                  .catch(() => {});
               }}
               aria-label={wishlisted ? "Remove from wishlist" : "Save to wishlist"}
               aria-pressed={wishlisted}

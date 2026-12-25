@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
+import { apiFetch } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { useToast } from "@/components/Toast";
 import { Check } from "@/components/icons";
@@ -22,24 +23,44 @@ export function PasswordResetClient() {
   const isStrong = hasMinLen && hasSymbolAndNumber;
   const passwordsMatch = newPassword === confirmPassword;
 
-  function handleStep1(e: FormEvent) {
+  async function handleStep1(e: FormEvent) {
     e.preventDefault();
     if (!identifier.trim()) {
       toast("Enter your email or mobile number");
       return;
     }
-    toast("Reset code sent.");
-    setStep(2);
+    try {
+      await apiFetch("/api/auth/reset-password", {
+        method: "POST",
+        body: JSON.stringify({ step: "request", identifier }),
+      });
+      toast("Reset code sent.");
+      setStep(2);
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Could not send reset code.");
+    }
   }
 
-  function handleStep2(e: FormEvent) {
+  async function handleStep2(e: FormEvent) {
     e.preventDefault();
     if (!passwordsMatch) {
       toast("Passwords do not match");
       return;
     }
-    toast("Password updated successfully.");
-    setStep(3);
+    try {
+      await apiFetch("/api/auth/reset-password", {
+        method: "POST",
+        body: JSON.stringify({
+          step: "confirm",
+          identifier,
+          newPassword,
+        }),
+      });
+      toast("Password updated successfully.");
+      setStep(3);
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Password update failed.");
+    }
   }
 
   return (

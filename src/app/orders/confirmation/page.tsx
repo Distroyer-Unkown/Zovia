@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
@@ -18,7 +19,15 @@ export default function OrderConfirmationPage() {
         id="main"
         className="mx-auto flex w-full max-w-7xl flex-1 flex-col px-4 py-8 lg:px-6"
       >
-        <OrderConfirmationClient />
+        <Suspense
+          fallback={
+            <div className="py-12 text-center text-sm text-variant">
+              Loading order details…
+            </div>
+          }
+        >
+          <OrderConfirmationClient />
+        </Suspense>
       </main>
       <Footer />
       <PerksDrawer />

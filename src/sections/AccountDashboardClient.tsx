@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import { apiFetch, emitZoviaSync } from "@/lib/api";
 import { useCurrency } from "@/lib/currency";
 import { cn } from "@/lib/cn";
 import { Price } from "@/components/Price";
@@ -39,6 +40,7 @@ function isValidTab(t: string | null): t is AccountTab {
 }
 
 export function AccountDashboardClient() {
+  const router = useRouter();
   const { formatPrice } = useCurrency();
   const searchParams = useSearchParams();
   const tabParam = searchParams.get("tab");
@@ -46,12 +48,61 @@ export function AccountDashboardClient() {
   const [tab, setTab] = useState<AccountTab>(() =>
     isValidTab(tabParam) ? tabParam : "orders",
   );
+  const [wishlistItems, setWishlistItems] = useState(WISHLIST_ITEMS);
+  const [latestOrder, setLatestOrder] = useState({
+    id: "ZOV-2026-84912",
+    status: "In Transit",
+    summary: "SoundCraft ANC Studio Headphones + 2 more",
+    totalInr: 18312,
+  });
 
   useEffect(() => {
     if (isValidTab(tabParam)) {
       setTab(tabParam);
     }
   }, [tabParam]);
+
+  useEffect(() => {
+    apiFetch<{
+      items: Array<{
+        id: string;
+        title: string;
+        priceInr: number;
+        image: string;
+        imageAlt: string;
+      }>;
+    }>("/api/wishlist")
+      .then((res) => {
+        if (Array.isArray(res.items) && res.items.length > 0) {
+          setWishlistItems(res.items);
+        }
+      })
+      .catch(() => {});
+
+    apiFetch<{
+      orders: Array<{
+        id: string;
+        status: string;
+        totalInr: number;
+        items: Array<{ title: string }>;
+      }>;
+    }>("/api/orders")
+      .then((res) => {
+        const first = res.orders?.[0];
+        if (first) {
+          setLatestOrder({
+            id: first.id,
+            status: first.status.replace("_", " "),
+            summary:
+              first.items.length > 1
+                ? `${first.items[0].title} + ${first.items.length - 1} more`
+                : first.items[0]?.title ?? "Zovia Order",
+            totalInr: first.totalInr,
+          });
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const navItems: {
     id: AccountTab;
@@ -62,7 +113,7 @@ export function AccountDashboardClient() {
     { id: "profile", label: "Profile & Addresses", icon: Shield },
     {
       id: "wishlist",
-      label: `Wishlist (${WISHLIST_ITEMS.length})`,
+      label: `Wishlist (${wishlistItems.length})`,
       icon: Heart,
     },
     { id: "security", label: "Security & 2FA", icon: Shield },
@@ -111,12 +162,19 @@ export function AccountDashboardClient() {
         </nav>
 
         <div className="border-t border-outline-variant pt-3">
-          <Link
-            href="/auth"
-            className="block px-3 py-1.5 text-xs font-medium text-variant transition-colors hover:text-primary"
+          <button
+            type="button"
+            onClick={async () => {
+              await apiFetch("/api/auth/session", { method: "DELETE" }).catch(
+                () => {},
+              );
+              emitZoviaSync();
+              router.push("/auth");
+            }}
+            className="block px-3 py-1.5 text-left text-xs font-medium text-variant transition-colors hover:text-primary"
           >
             Sign out / Switch account →
-          </Link>
+          </button>
         </div>
       </aside>
 
@@ -143,24 +201,24 @@ export function AccountDashboardClient() {
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-mono text-xs text-variant">
-                      #ZOV-2026-84912
+                      #{latestOrder.id}
                     </span>
-                    <span className="rounded-pill bg-primary-tint px-2 py-0.5 text-[11px] font-semibold text-primary">
-                      In Transit
+                    <span className="rounded-pill bg-primary-tint px-2 py-0.5 text-[11px] font-semibold capitalize text-primary">
+                      {latestOrder.status}
                     </span>
                   </div>
                   <p className="mt-0.5 text-sm font-semibold text-ink">
-                    SoundCraft ANC Studio Headphones + 2 more
+                    {latestOrder.summary}
                   </p>
                   <p className="text-xs tabular-nums text-variant">
-                    Placed Dec 24, 2026 · {formatPrice(18312)}
+                    Placed Dec 24, 2026 · {formatPrice(latestOrder.totalInr)}
                   </p>
                 </div>
               </div>
 
               <div className="flex items-center gap-2.5">
                 <Link
-                  href="/orders/confirmation"
+                  href={`/orders/confirmation?orderId=${encodeURIComponent(latestOrder.id)}`}
                   className="rounded-input bg-primary px-3.5 py-2 text-xs font-semibold text-surface transition-colors hover:bg-primary-container"
                 >
                   Track order
@@ -213,10 +271,10 @@ export function AccountDashboardClient() {
         {tab === "wishlist" && (
           <section className="flex flex-col gap-4 rounded-card border border-outline-variant bg-surface p-6 shadow-base">
             <h2 className="font-display text-2xl text-ink">
-              Saved Wishlist ({WISHLIST_ITEMS.length})
+              Saved Wishlist ({wishlistItems.length})
             </h2>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              {WISHLIST_ITEMS.map((item) => (
+              {wishlistItems.map((item) => (
                 <article
                   key={item.id}
                   className="flex items-center gap-3.5 rounded-card border border-outline-variant p-4"

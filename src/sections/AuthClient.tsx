@@ -2,6 +2,8 @@
 
 import { useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { apiFetch, emitZoviaSync } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { useToast } from "@/components/Toast";
 
@@ -11,9 +13,11 @@ const REGISTERED_EMAIL = "aarav.mehta@zovia-user.in";
 const REGISTERED_PHONE = "+91 98450 11223";
 
 export function AuthClient() {
+  const router = useRouter();
   const { toast } = useToast();
 
   const [mode, setMode] = useState<AuthMode>("login");
+  const [challengeId, setChallengeId] = useState<string | undefined>(undefined);
 
   // Login state
   const [loginIdentifier, setLoginIdentifier] = useState(REGISTERED_EMAIL);
@@ -33,14 +37,27 @@ export function AuthClient() {
   const isDuplicatePhone = regPhone.trim() === REGISTERED_PHONE;
   const hasDuplicate = isDuplicateEmail || isDuplicatePhone;
 
-  function handleRegisterSubmit(e: FormEvent) {
+  async function handleRegisterSubmit(e: FormEvent) {
     e.preventDefault();
     if (hasDuplicate) {
       toast("Account already exists — sign in or reset your password.");
       return;
     }
-    toast("6-digit verification OTP sent.");
-    setMode("otp");
+    try {
+      const res = await apiFetch<{ challengeId: string }>("/api/auth/register", {
+        method: "POST",
+        body: JSON.stringify({
+          name: fullName,
+          email: regEmail,
+          phone: regPhone,
+        }),
+      });
+      setChallengeId(res.challengeId);
+      toast("6-digit verification OTP sent.");
+      setMode("otp");
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Registration failed.");
+    }
   }
 
   function handleOtpChange(index: number, value: string) {
@@ -334,13 +351,33 @@ export function AuthClient() {
                 </button>
               </div>
 
-              <Link
-                href="/account"
-                onClick={() => toast("Signed in as Aarav Mehta")}
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    await apiFetch("/api/auth/verify-otp", {
+                      method: "POST",
+                      body: JSON.stringify({
+                        challengeId,
+                        identifier: regEmail,
+                        code: otp.join(""),
+                      }),
+                    });
+                    emitZoviaSync();
+                    toast("Signed in as Aarav Mehta");
+                    router.push("/account");
+                  } catch (err) {
+                    toast(
+                      err instanceof Error
+                        ? err.message
+                        : "OTP verification failed.",
+                    );
+                  }
+                }}
                 className="w-full rounded-input bg-primary py-3 text-center text-sm font-semibold text-surface transition-colors hover:bg-primary-container"
               >
                 Verify &amp; continue
-              </Link>
+              </button>
             </div>
           )}
         </div>
