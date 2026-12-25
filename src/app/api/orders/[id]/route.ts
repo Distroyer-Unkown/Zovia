@@ -1,4 +1,5 @@
 import { ApiError, handleApiError, ok } from "@/server/http";
+import { getPublicRazorpayKeyId } from "@/server/razorpay";
 import { repoGetOrder } from "@/server/repo";
 
 export async function GET(
@@ -13,7 +14,10 @@ export async function GET(
       throw new ApiError(404, "ORDER_NOT_FOUND", `Order "${id}" not found.`);
     }
 
-    return ok({ order });
+    return ok({
+      order,
+      razorpayKeyId: getPublicRazorpayKeyId(),
+    });
   } catch (err) {
     return handleApiError(err);
   }

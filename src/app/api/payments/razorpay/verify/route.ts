@@ -1,6 +1,10 @@
 import { randomInt } from "node:crypto";
 import { ApiError, handleApiError, ok, parseJsonBody } from "@/server/http";
 import {
+  isRazorpayConfigured,
+  verifyRazorpaySignature,
+} from "@/server/razorpay";
+import {
   repoFindUserById,
   repoGetOrder,
   repoListOrders,
@@ -14,6 +18,9 @@ import type { PaymentMethodId } from "@/server/types";
 interface VerifyPaymentBody {
   orderId?: string;
   method?: PaymentMethodId;
+  razorpayOrderId?: string;
+  razorpayPaymentId?: string;
+  razorpaySignature?: string;
   simulateFailure?: boolean;
 }
 
@@ -45,6 +52,21 @@ export async function POST(req: Request) {
       );
     }
 
+    if (isRazorpayConfigured() && body.razorpaySignature) {
+      const valid = verifyRazorpaySignature({
+        razorpayOrderId: body.razorpayOrderId ?? order.razorpayOrderId,
+        razorpayPaymentId: body.razorpayPaymentId ?? "",
+        razorpaySignature: body.razorpaySignature,
+      });
+      if (!valid) {
+        throw new ApiError(
+          401,
+          "INVALID_SIGNATURE",
+          "Razorpay payment signature verification failed.",
+        );
+      }
+    }
+
     const method: PaymentMethodId =
       body.method === "card" ||
       body.method === "wallet" ||
@@ -54,7 +76,8 @@ export async function POST(req: Request) {
 
     order.status = "confirmed";
     order.paymentMethod = method;
-    order.razorpayPaymentId = `pay_RzP${randomInt(100000, 999999)}`;
+    order.razorpayPaymentId =
+      body.razorpayPaymentId ?? `pay_RzP${randomInt(100000, 999999)}`;
     order.awb = order.awb ?? `BLR-${randomInt(10000000, 99999999)}`;
     order.updatedAt = new Date().toISOString();
 

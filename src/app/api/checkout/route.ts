@@ -3,6 +3,10 @@ import type { CurrencyCode } from "@/types";
 import { ApiError, handleApiError, ok, parseJsonBody } from "@/server/http";
 import { calculateOrderTotals } from "@/server/pricing";
 import {
+  createRazorpayOrder,
+  getPublicRazorpayKeyId,
+} from "@/server/razorpay";
+import {
   repoCreateOrder,
   repoFindUserById,
   repoGetCart,
@@ -10,7 +14,11 @@ import {
 } from "@/server/repo";
 import { getSessionUser } from "@/server/session";
 import { getDefaultCartKey } from "@/server/store";
-import type { OrderItemRecord, OrderRecord, ShippingMethodId } from "@/server/types";
+import type {
+  OrderItemRecord,
+  OrderRecord,
+  ShippingMethodId,
+} from "@/server/types";
 
 interface CheckoutBody {
   addressId?: string;
@@ -84,8 +92,16 @@ export async function POST(req: Request) {
 
     const now = new Date().toISOString();
     const num = randomInt(10000, 99999);
+    const orderId = `ZOV-2026-${num}`;
+
+    const rzpOrder = await createRazorpayOrder({
+      amountInr: totals.totalInr,
+      currency,
+      receipt: orderId,
+    });
+
     const order: OrderRecord = {
-      id: `ZOV-2026-${num}`,
+      id: orderId,
       userId: user.id,
       items: orderItems,
       address,
@@ -93,14 +109,21 @@ export async function POST(req: Request) {
       currency,
       ...totals,
       status: "pending_payment",
-      razorpayOrderId: `order_RzP${num}`,
+      razorpayOrderId: rzpOrder.id,
       createdAt: now,
       updatedAt: now,
     };
 
     await repoCreateOrder(order);
 
-    return ok({ order }, 201);
+    return ok(
+      {
+        order,
+        razorpayKeyId: getPublicRazorpayKeyId(),
+        razorpayMode: rzpOrder.mode,
+      },
+      201,
+    );
   } catch (err) {
     return handleApiError(err);
   }

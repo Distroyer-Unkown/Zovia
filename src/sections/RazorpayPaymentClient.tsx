@@ -59,6 +59,8 @@ export function RazorpayPaymentClient() {
   const orderIdParam = searchParams.get("orderId");
   const [orderId, setOrderId] = useState(orderIdParam ?? "ZOV-2026-84912");
   const [payableInr, setPayableInr] = useState(PAYABLE_INR);
+  const [razorpayOrderId, setRazorpayOrderId] = useState<string | null>(null);
+  const [razorpayKeyId, setRazorpayKeyId] = useState<string | null>(null);
   const [method, setMethod] = useState<PayMethod>("upi");
   const [selectedWallet, setSelectedWallet] = useState<string>(WALLETS[0]);
   const [selectedBank, setSelectedBank] = useState<string>(BANKS[0]);
@@ -68,12 +70,19 @@ export function RazorpayPaymentClient() {
 
   useEffect(() => {
     if (!orderIdParam) return;
-    apiFetch<{ order: { id: string; totalInr: number } }>(
-      `/api/orders/${encodeURIComponent(orderIdParam)}`,
-    )
+    apiFetch<{
+      order: { id: string; totalInr: number; razorpayOrderId?: string };
+      razorpayKeyId?: string | null;
+    }>(`/api/orders/${encodeURIComponent(orderIdParam)}`)
       .then((res) => {
         setOrderId(res.order.id);
         setPayableInr(res.order.totalInr);
+        if (res.order.razorpayOrderId) {
+          setRazorpayOrderId(res.order.razorpayOrderId);
+        }
+        if (res.razorpayKeyId) {
+          setRazorpayKeyId(res.razorpayKeyId);
+        }
       })
       .catch(() => {});
   }, [orderIdParam]);
@@ -335,7 +344,12 @@ export function RazorpayPaymentClient() {
                 onClick={async () => {
                   setPaying(true);
                   setShowError(false);
-                  try {
+
+                  async function finalizeVerify(extra?: {
+                    razorpayOrderId: string;
+                    razorpayPaymentId: string;
+                    razorpaySignature: string;
+                  }) {
                     const res = await apiFetch<{ order: { id: string } }>(
                       "/api/payments/razorpay/verify",
                       {
@@ -343,6 +357,7 @@ export function RazorpayPaymentClient() {
                         body: JSON.stringify({
                           orderId: orderIdParam ?? undefined,
                           method,
+                          ...extra,
                         }),
                       },
                     );
@@ -351,6 +366,66 @@ export function RazorpayPaymentClient() {
                     router.push(
                       `/orders/confirmation?orderId=${encodeURIComponent(res.order.id)}`,
                     );
+                  }
+
+                  try {
+                    if (
+                      razorpayKeyId &&
+                      razorpayOrderId &&
+                      !razorpayOrderId.startsWith("order_RzP")
+                    ) {
+                      await new Promise<void>((resolve, reject) => {
+                        const s = document.createElement("script");
+                        s.src = "https://checkout.razorpay.com/v1/checkout.js";
+                        s.onload = () => resolve();
+                        s.onerror = () =>
+                          reject(new Error("Failed to load Razorpay SDK"));
+                        document.body.appendChild(s);
+                      });
+
+                      const Rzp = (
+                        window as unknown as {
+                          Razorpay: new (opts: Record<string, unknown>) => {
+                            open: () => void;
+                          };
+                        }
+                      ).Razorpay;
+
+                      const rzp = new Rzp({
+                        key: razorpayKeyId,
+                        order_id: razorpayOrderId,
+                        name: "Zovia Marketplace",
+                        description: `Order #${orderId}`,
+                        handler: async (resp: {
+                          razorpay_order_id: string;
+                          razorpay_payment_id: string;
+                          razorpay_signature: string;
+                        }) => {
+                          try {
+                            await finalizeVerify({
+                              razorpayOrderId: resp.razorpay_order_id,
+                              razorpayPaymentId: resp.razorpay_payment_id,
+                              razorpaySignature: resp.razorpay_signature,
+                            });
+                          } catch (err) {
+                            setShowError(true);
+                            toast(
+                              err instanceof Error
+                                ? err.message
+                                : "Signature verification failed.",
+                            );
+                            setPaying(false);
+                          }
+                        },
+                        modal: {
+                          ondismiss: () => setPaying(false),
+                        },
+                      });
+                      rzp.open();
+                      return;
+                    }
+
+                    await finalizeVerify();
                   } catch (err) {
                     setShowError(true);
                     toast(
