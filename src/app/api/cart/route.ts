@@ -4,17 +4,17 @@ import { calculateOrderTotals } from "@/server/pricing";
 import {
   repoGetCart,
   repoGetProduct,
-  repoListProducts,
-  repoSaveCart,
+  repoGetProductsByIds,
+  repoRemoveCartItem,
+  repoUpsertCartItem,
 } from "@/server/repo";
 import { getSessionUser } from "@/server/session";
 import { getDefaultCartKey } from "@/server/store";
 
 async function hydrateCart(userKey: string) {
-  const [cart, products] = await Promise.all([
-    repoGetCart(userKey),
-    repoListProducts(),
-  ]);
+  const cart = await repoGetCart(userKey);
+  const productIds = Array.from(new Set(cart.items.map((i) => i.productId)));
+  const products = await repoGetProductsByIds(productIds);
 
   const items = cart.items
     .map((ci) => {
@@ -72,12 +72,14 @@ export async function POST(req: Request) {
     const qty = Math.max(1, Math.min(20, Number(body.qty ?? 1)));
     const variant = body.variant?.trim() || "Standard Edition";
 
-    const product = await repoGetProduct(productId);
+    const [product, user] = await Promise.all([
+      repoGetProduct(productId),
+      getSessionUser(),
+    ]);
     if (!product) {
       throw new ApiError(404, "PRODUCT_NOT_FOUND", "Product not found.");
     }
 
-    const user = await getSessionUser();
     const key = getDefaultCartKey(user?.id ?? null);
     const cart = await repoGetCart(key);
 
@@ -85,17 +87,25 @@ export async function POST(req: Request) {
       (i) => i.productId === productId && i.variant === variant,
     );
     if (existing) {
-      existing.qty = Math.min(20, existing.qty + qty);
+      const nextQty = Math.min(20, existing.qty + qty);
+      await repoUpsertCartItem(
+        key,
+        { id: existing.id, productId, variant, qty: nextQty },
+        true,
+      );
     } else {
-      cart.items.push({
-        id: `ci-${randomUUID().slice(0, 8)}`,
-        productId,
-        variant,
-        qty,
-      });
+      await repoUpsertCartItem(
+        key,
+        {
+          id: `ci-${randomUUID().slice(0, 8)}`,
+          productId,
+          variant,
+          qty,
+        },
+        false,
+      );
     }
 
-    await repoSaveCart(key, cart);
     return ok(await hydrateCart(key), 201);
   } catch (err) {
     return handleApiError(err);
@@ -124,18 +134,26 @@ export async function PATCH(req: Request) {
     const user = await getSessionUser();
     const key = getDefaultCartKey(user?.id ?? null);
     const cart = await repoGetCart(key);
+    const target = cart.items.find((i) => i.id === itemId);
 
     if (qty <= 0) {
-      cart.items = cart.items.filter((i) => i.id !== itemId);
+      await repoRemoveCartItem(key, itemId);
     } else {
-      const target = cart.items.find((i) => i.id === itemId);
       if (!target) {
         throw new ApiError(404, "CART_ITEM_NOT_FOUND", "Cart item not found.");
       }
-      target.qty = Math.min(20, qty);
+      await repoUpsertCartItem(
+        key,
+        {
+          id: target.id,
+          productId: target.productId,
+          variant: target.variant,
+          qty: Math.min(20, qty),
+        },
+        true,
+      );
     }
 
-    await repoSaveCart(key, cart);
     return ok(await hydrateCart(key));
   } catch (err) {
     return handleApiError(err);
@@ -145,14 +163,11 @@ export async function PATCH(req: Request) {
 export async function DELETE(req: Request) {
   try {
     const { searchParams } = new URL(req.url);
-    const itemId = searchParams.get("itemId");
+    const itemId = searchParams.get("itemId") ?? undefined;
 
     const user = await getSessionUser();
     const key = getDefaultCartKey(user?.id ?? null);
-    const cart = await repoGetCart(key);
-
-    cart.items = itemId ? cart.items.filter((i) => i.id !== itemId) : [];
-    await repoSaveCart(key, cart);
+    await repoRemoveCartItem(key, itemId);
 
     return ok(await hydrateCart(key));
   } catch (err) {

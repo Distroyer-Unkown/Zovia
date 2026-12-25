@@ -24,21 +24,43 @@ export function Header() {
   const router = useRouter();
   const active = pathname.startsWith("/products") ? "All Products" : "Discover";
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
-  const [cartCount, setCartCount] = useState(3);
-  const [wishlistCount, setWishlistCount] = useState(2);
+  const [cartCount, setCartCount] = useState<number | null>(null);
+  const [wishlistCount, setWishlistCount] = useState<number | null>(null);
   const [userName, setUserName] = useState("Aarav");
 
   useEffect(() => {
+    try {
+      const cached = sessionStorage.getItem("zovia_header_cache");
+      if (cached) {
+        const parsed = JSON.parse(cached) as {
+          cartCount?: number;
+          wishlistCount?: number;
+          userName?: string;
+        };
+        if (typeof parsed.cartCount === "number") setCartCount(parsed.cartCount);
+        if (typeof parsed.wishlistCount === "number")
+          setWishlistCount(parsed.wishlistCount);
+        if (parsed.userName) setUserName(parsed.userName);
+      }
+    } catch {
+      // ignore storage errors
+    }
+
     function syncCounts() {
-      apiFetch<{ totalQty: number }>("/api/cart")
-        .then((d) => setCartCount(d.totalQty))
-        .catch(() => {});
-      apiFetch<{ ids: string[] }>("/api/wishlist")
-        .then((d) => setWishlistCount(d.ids.length))
-        .catch(() => {});
-      apiFetch<{ user: { name: string } | null }>("/api/auth/session")
+      apiFetch<{
+        cartCount: number;
+        wishlistCount: number;
+        userName: string;
+      }>("/api/bootstrap")
         .then((d) => {
-          if (d.user?.name) setUserName(d.user.name.split(" ")[0]);
+          setCartCount(d.cartCount);
+          setWishlistCount(d.wishlistCount);
+          setUserName(d.userName);
+          try {
+            sessionStorage.setItem("zovia_header_cache", JSON.stringify(d));
+          } catch {
+            // ignore
+          }
         })
         .catch(() => {});
     }
@@ -142,8 +164,8 @@ export function Header() {
 
           {/* Wishlist */}
           <WishlistButton
-            label={`Wishlist, ${wishlistCount} items`}
-            badge={String(wishlistCount)}
+            label={`Wishlist, ${wishlistCount ?? 0} items`}
+            badge={wishlistCount === null ? "·" : String(wishlistCount)}
           >
             <Heart className="h-5 w-5" />
           </WishlistButton>
@@ -151,12 +173,12 @@ export function Header() {
           {/* Cart */}
           <Link
             href="/cart"
-            aria-label={`Shopping cart, ${cartCount} items`}
+            aria-label={`Shopping cart, ${cartCount ?? 0} items`}
             className="relative inline-flex items-center gap-1.5 rounded-input bg-primary-tint px-3 py-2 text-on-primary-tint transition-colors duration-150 hover:bg-primary/15"
           >
             <Cart className="h-5 w-5" />
             <span className="text-sm font-semibold tabular-nums">
-              {cartCount}
+              {cartCount === null ? "·" : cartCount}
             </span>
           </Link>
         </div>

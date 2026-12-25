@@ -271,6 +271,19 @@ export async function repoGetProduct(id: string): Promise<Product | null> {
   return data ? mapProductRow(data) : null;
 }
 
+export async function repoGetProductsByIds(ids: string[]): Promise<Product[]> {
+  if (ids.length === 0) return [];
+  const sb = getSupabaseAdmin();
+  if (!sb) return getStore().products.filter((p) => ids.includes(p.id));
+  const { data } = await sb
+    .from("zovia_products")
+    .select(
+      "id,title,maker,location,price_inr,rating,reviews,tag,image,image_alt,category,region",
+    )
+    .in("id", ids);
+  return (data ?? []).map(mapProductRow);
+}
+
 export async function repoCreateProduct(product: Product): Promise<Product> {
   const sb = getSupabaseAdmin();
   if (!sb) {
@@ -380,6 +393,54 @@ export async function repoSaveCart(
       })),
     );
   }
+}
+
+export async function repoUpsertCartItem(
+  userId: string,
+  item: { id: string; productId: string; variant: string; qty: number },
+  isExisting: boolean,
+): Promise<void> {
+  const sb = getSupabaseAdmin();
+  if (!sb) {
+    const cart = await repoGetCart(userId);
+    const existing = cart.items.find((i) => i.id === item.id);
+    if (existing) {
+      existing.qty = item.qty;
+    } else {
+      cart.items.push(item);
+    }
+    return;
+  }
+  if (isExisting) {
+    await sb
+      .from("zovia_cart_items")
+      .update({ qty: item.qty })
+      .eq("id", item.id)
+      .eq("user_id", userId);
+  } else {
+    await sb.from("zovia_cart_items").insert({
+      id: item.id,
+      user_id: userId,
+      product_id: item.productId,
+      variant: item.variant,
+      qty: item.qty,
+    });
+  }
+}
+
+export async function repoRemoveCartItem(
+  userId: string,
+  itemId?: string,
+): Promise<void> {
+  const sb = getSupabaseAdmin();
+  if (!sb) {
+    const cart = await repoGetCart(userId);
+    cart.items = itemId ? cart.items.filter((i) => i.id !== itemId) : [];
+    return;
+  }
+  let q = sb.from("zovia_cart_items").delete().eq("user_id", userId);
+  if (itemId) q = q.eq("id", itemId);
+  await q;
 }
 
 export async function repoGetWishlistIds(userId: string): Promise<string[]> {

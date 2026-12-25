@@ -51,6 +51,7 @@ export function AccountDashboardClient() {
     isValidTab(tabParam) ? tabParam : "orders",
   );
   const [wishlistItems, setWishlistItems] = useState(WISHLIST_ITEMS);
+  const [movingWishlistId, setMovingWishlistId] = useState<string | null>(null);
   const [addresses, setAddresses] = useState([
     {
       id: "home",
@@ -494,17 +495,36 @@ export function AccountDashboardClient() {
                   </div>
                   <button
                     type="button"
+                    disabled={movingWishlistId === item.id}
                     onClick={async () => {
-                      await apiFetch("/api/cart", {
-                        method: "POST",
-                        body: JSON.stringify({ productId: item.id, qty: 1 }),
-                      }).catch(() => {});
-                      emitZoviaSync();
-                      router.push("/cart");
+                      setMovingWishlistId(item.id);
+                      try {
+                        await apiFetch("/api/cart", {
+                          method: "POST",
+                          body: JSON.stringify({ productId: item.id, qty: 1 }),
+                        });
+                        await apiFetch("/api/wishlist", {
+                          method: "POST",
+                          body: JSON.stringify({ productId: item.id }),
+                        });
+                        setWishlistItems((prev) =>
+                          prev.filter((w) => w.id !== item.id),
+                        );
+                        emitZoviaSync();
+                        toast(`Moved ${item.title} to cart`);
+                        router.push("/cart");
+                      } catch (err) {
+                        toast(
+                          err instanceof Error
+                            ? err.message
+                            : "Could not move item to cart",
+                        );
+                        setMovingWishlistId(null);
+                      }
                     }}
-                    className="shrink-0 rounded-input bg-primary px-3 py-2 text-xs font-semibold text-surface transition-colors hover:bg-primary-container"
+                    className="shrink-0 rounded-input bg-primary px-3 py-2 text-xs font-semibold text-surface transition-colors hover:bg-primary-container disabled:opacity-60"
                   >
-                    Move to cart
+                    {movingWishlistId === item.id ? "Moving…" : "Move to cart"}
                   </button>
                 </article>
               ))}

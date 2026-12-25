@@ -65,7 +65,10 @@ export function CheckoutClient() {
   const { currency, select, formatPrice } = useCurrency();
 
   const [addresses, setAddresses] = useState<AddressOption[]>(ADDRESSES);
-  const [checkoutItems, setCheckoutItems] = useState(CHECKOUT_ITEMS);
+  const [checkoutItems, setCheckoutItems] = useState<
+    Array<{ id: string; title: string; priceInr: number }>
+  >([]);
+  const [loadingCart, setLoadingCart] = useState(true);
   const [selectedAddress, setSelectedAddress] = useState("home");
   const [selectedShipping, setSelectedShipping] = useState("express");
   const [couponInput, setCouponInput] = useState("SAVE20");
@@ -90,7 +93,10 @@ export function CheckoutClient() {
           setCouponInput(data.couponCode ?? "");
         }
       })
-      .catch(() => {});
+      .catch(() => {
+        setCheckoutItems(CHECKOUT_ITEMS);
+      })
+      .finally(() => setLoadingCart(false));
 
     apiFetch<{
       addresses: Array<{
@@ -374,17 +380,28 @@ export function CheckoutClient() {
           <h2 className="font-display text-2xl text-ink">Order Summary</h2>
 
           <div className="flex flex-col gap-2.5 border-b border-outline-variant pb-4">
-            {checkoutItems.map((item) => (
-              <div
-                key={item.id}
-                className="flex items-center justify-between gap-2 text-sm"
-              >
-                <span className="text-ink">{item.title}</span>
-                <span className="font-medium tabular-nums text-ink">
-                  {formatPrice(item.priceInr)}
-                </span>
-              </div>
-            ))}
+            {loadingCart ? (
+              <div className="shimmer h-12 rounded-input bg-background" />
+            ) : checkoutItems.length === 0 ? (
+              <p className="text-xs text-variant">
+                Your cart is empty.{" "}
+                <Link href="/products" className="font-semibold text-primary underline">
+                  Add products
+                </Link>
+              </p>
+            ) : (
+              checkoutItems.map((item) => (
+                <div
+                  key={item.id}
+                  className="flex items-center justify-between gap-2 text-sm"
+                >
+                  <span className="text-ink">{item.title}</span>
+                  <span className="font-medium tabular-nums text-ink">
+                    {formatPrice(item.priceInr)}
+                  </span>
+                </div>
+              ))
+            )}
           </div>
 
           <div className="flex flex-col gap-2 text-sm">

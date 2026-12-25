@@ -54,7 +54,8 @@ export function ShoppingCartClient() {
   const { toast } = useToast();
   const { formatPrice } = useCurrency();
 
-  const [items, setItems] = useState<CartItem[]>(INITIAL_ITEMS);
+  const [items, setItems] = useState<CartItem[]>([]);
+  const [loading, setLoading] = useState(true);
   const [previewEmpty, setPreviewEmpty] = useState(false);
   const [couponInput, setCouponInput] = useState("SAVE20");
   const [appliedCoupon, setAppliedCoupon] = useState<string | null>("SAVE20");
@@ -68,7 +69,10 @@ export function ShoppingCartClient() {
           setCouponInput(data.couponCode ?? "");
         }
       })
-      .catch(() => {});
+      .catch(() => {
+        setItems(INITIAL_ITEMS);
+      })
+      .finally(() => setLoading(false));
   }, []);
 
   const totalQty = useMemo(
@@ -94,7 +98,7 @@ export function ShoppingCartClient() {
 
   const isEmpty = previewEmpty || items.length === 0;
 
-  function updateQty(id: string, delta: number) {
+  async function updateQty(id: string, delta: number) {
     const target = items.find((i) => i.id === id);
     if (!target) return;
     const nextQty = target.qty + delta;
@@ -103,22 +107,36 @@ export function ShoppingCartClient() {
         .map((item) => (item.id === id ? { ...item, qty: nextQty } : item))
         .filter((item) => item.qty > 0),
     );
-    void apiFetch("/api/cart", {
-      method: "PATCH",
-      body: JSON.stringify({ itemId: id, qty: nextQty }),
-    })
-      .then(() => emitZoviaSync())
-      .catch(() => {});
+    try {
+      const res = await apiFetch<{ items: CartItem[]; couponCode: string | null }>(
+        "/api/cart",
+        {
+          method: "PATCH",
+          body: JSON.stringify({ itemId: id, qty: nextQty }),
+        },
+      );
+      setItems(res.items);
+      setAppliedCoupon(res.couponCode);
+      emitZoviaSync();
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Could not update quantity");
+    }
   }
 
-  function removeItem(item: CartItem) {
+  async function removeItem(item: CartItem) {
     setItems((prev) => prev.filter((i) => i.id !== item.id));
     toast(`Removed ${item.title} from cart`);
-    void apiFetch(`/api/cart?itemId=${encodeURIComponent(item.id)}`, {
-      method: "DELETE",
-    })
-      .then(() => emitZoviaSync())
-      .catch(() => {});
+    try {
+      const res = await apiFetch<{ items: CartItem[]; couponCode: string | null }>(
+        `/api/cart?itemId=${encodeURIComponent(item.id)}`,
+        { method: "DELETE" },
+      );
+      setItems(res.items);
+      setAppliedCoupon(res.couponCode);
+      emitZoviaSync();
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Could not remove item");
+    }
   }
 
   async function handleApplyCoupon() {
@@ -154,8 +172,9 @@ export function ShoppingCartClient() {
       {/* Header Row */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="font-display text-3xl leading-tight text-ink lg:text-4xl">
-          Shopping Cart ({isEmpty ? 0 : totalQty}{" "}
-          {totalQty === 1 && !isEmpty ? "item" : "items"})
+          {loading
+            ? "Shopping Cart"
+            : `Shopping Cart (${isEmpty ? 0 : totalQty} ${totalQty === 1 && !isEmpty ? "item" : "items"})`}
         </h1>
 
         <div
@@ -193,8 +212,19 @@ export function ShoppingCartClient() {
         </div>
       </div>
 
+      {/* Loading Skeleton */}
+      {loading && (
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+          <div className="flex flex-col gap-4 lg:col-span-8">
+            <div className="shimmer h-28 rounded-card bg-surface" />
+            <div className="shimmer h-28 rounded-card bg-surface" />
+          </div>
+          <div className="shimmer h-72 rounded-card bg-surface lg:col-span-4" />
+        </div>
+      )}
+
       {/* Active Cart */}
-      {!isEmpty && (
+      {!loading && !isEmpty && (
         <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
           <div className="flex flex-col gap-4 lg:col-span-8">
             {/* Free Shipping Banner */}
@@ -353,7 +383,7 @@ export function ShoppingCartClient() {
       )}
 
       {/* Empty Cart State */}
-      {isEmpty && (
+      {!loading && isEmpty && (
         <div className="flex flex-col items-center gap-4 rounded-card border border-outline-variant bg-surface px-6 py-16 text-center shadow-base">
           <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary-tint text-primary">
             <Cart className="h-7 w-7" />
