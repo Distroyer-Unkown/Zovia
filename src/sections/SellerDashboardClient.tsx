@@ -51,6 +51,9 @@ export function SellerDashboardClient() {
 
   const [showAddForm, setShowAddForm] = useState(false);
   const [activeProducts, setActiveProducts] = useState(48);
+  const [catalogItems, setCatalogItems] = useState<
+    Array<{ id: string; title: string; priceInr: number; category?: string }>
+  >([]);
   const [recentOrders, setRecentOrders] = useState<SellerOrder[]>(INITIAL_ORDERS);
   const [planName, setPlanName] = useState("Growth Pro");
   const [planFeeInr, setPlanFeeInr] = useState(1499);
@@ -106,19 +109,32 @@ export function SellerDashboardClient() {
         }
       })
       .catch(() => {});
+
+    apiFetch<{
+      items: Array<{ id: string; title: string; priceInr: number; category?: string }>;
+    }>("/api/products?pageSize=50")
+      .then((res) => {
+        if (Array.isArray(res.items)) {
+          setCatalogItems(res.items);
+        }
+      })
+      .catch(() => {});
   }, [formatPrice]);
 
   async function handleAddProduct(e: FormEvent) {
     e.preventDefault();
     if (!newTitle.trim()) return;
     try {
-      await apiFetch("/api/products", {
+      const res = await apiFetch<{
+        product: { id: string; title: string; priceInr: number; category?: string };
+      }>("/api/products", {
         method: "POST",
         body: JSON.stringify({
           title: newTitle.trim(),
           priceInr: Number(newPrice || 4999),
         }),
       });
+      setCatalogItems((prev) => [res.product, ...prev]);
       setActiveProducts((c) => c + 1);
       toast(`Added "${newTitle.trim()}" to your catalog`);
       setNewTitle("");
@@ -342,6 +358,77 @@ export function SellerDashboardClient() {
             </Link>
           </aside>
         </div>
+
+        {/* Catalog Inventory Management */}
+        {catalogItems.length > 0 && (
+          <section className="rounded-card border border-outline-variant bg-surface p-6 shadow-base">
+            <h2 className="mb-4 font-display text-2xl text-ink">
+              Catalog Inventory ({catalogItems.length})
+            </h2>
+            <div className="divide-y divide-outline-variant">
+              {catalogItems.slice(0, 8).map((item) => (
+                <div
+                  key={item.id}
+                  className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+                >
+                  <div>
+                    <p className="text-sm font-semibold text-ink">
+                      {item.title}
+                    </p>
+                    <p className="text-xs text-variant">
+                      {item.category ?? "Catalog"} ·{" "}
+                      <span className="font-mono">
+                        {formatPrice(item.priceInr)}
+                      </span>
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const nextPrice = item.priceInr + 500;
+                        const res = await apiFetch<{
+                          product: { id: string; priceInr: number };
+                        }>(`/api/products/${encodeURIComponent(item.id)}`, {
+                          method: "PATCH",
+                          body: JSON.stringify({ priceInr: nextPrice }),
+                        });
+                        setCatalogItems((prev) =>
+                          prev.map((x) =>
+                            x.id === item.id
+                              ? { ...x, priceInr: res.product.priceInr }
+                              : x,
+                          ),
+                        );
+                        toast(`Updated price for ${item.title}`);
+                      }}
+                      className="rounded-input border border-outline-variant px-2.5 py-1 text-xs font-medium text-ink hover:border-primary"
+                    >
+                      +₹500
+                    </button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await apiFetch(
+                          `/api/products/${encodeURIComponent(item.id)}`,
+                          { method: "DELETE" },
+                        );
+                        setCatalogItems((prev) =>
+                          prev.filter((x) => x.id !== item.id),
+                        );
+                        setActiveProducts((c) => Math.max(0, c - 1));
+                        toast(`Removed ${item.title}`);
+                      }}
+                      className="rounded-input border border-outline-variant px-2.5 py-1 text-xs font-medium text-variant hover:border-error hover:text-error"
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
       </main>
 
       {/* Focused Footer */}

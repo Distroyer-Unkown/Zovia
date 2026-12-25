@@ -64,6 +64,7 @@ export function CheckoutClient() {
   const { toast } = useToast();
   const { currency, select, formatPrice } = useCurrency();
 
+  const [addresses, setAddresses] = useState<AddressOption[]>(ADDRESSES);
   const [checkoutItems, setCheckoutItems] = useState(CHECKOUT_ITEMS);
   const [selectedAddress, setSelectedAddress] = useState("home");
   const [selectedShipping, setSelectedShipping] = useState("express");
@@ -87,6 +88,34 @@ export function CheckoutClient() {
           );
           setAppliedCoupon(data.couponCode);
           setCouponInput(data.couponCode ?? "");
+        }
+      })
+      .catch(() => {});
+
+    apiFetch<{
+      addresses: Array<{
+        id: string;
+        label: string;
+        street: string;
+        city: string;
+        postalCode: string;
+        country: string;
+        phone: string;
+        isDefault: boolean;
+      }>;
+    }>("/api/addresses")
+      .then((res) => {
+        if (Array.isArray(res.addresses) && res.addresses.length > 0) {
+          setAddresses(
+            res.addresses.map((a) => ({
+              id: a.id,
+              label: a.label,
+              address: `${a.street}, ${a.city} ${a.postalCode}, ${a.country}`,
+              phone: a.phone,
+            })),
+          );
+          const def = res.addresses.find((a) => a.isDefault) ?? res.addresses[0];
+          if (def) setSelectedAddress(def.id);
         }
       })
       .catch(() => {});
@@ -201,7 +230,7 @@ export function CheckoutClient() {
               1. Delivery Address
             </h2>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              {ADDRESSES.map((addr) => {
+              {addresses.map((addr) => {
                 const active = selectedAddress === addr.id;
                 return (
                   <label

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import type { CatalogCategory, Product, SellerRegion } from "@/types";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, ZOVIA_SYNC_EVENT } from "@/lib/api";
 import { CATALOG_PRODUCTS } from "@/lib/data";
 import { useCurrency } from "@/lib/currency";
 import { cn } from "@/lib/cn";
@@ -52,6 +52,7 @@ export function ProductListingClient() {
   const initialQueryParam = searchParams.get("q") ?? "";
 
   const [allProducts, setAllProducts] = useState<Product[]>(CATALOG_PRODUCTS);
+  const [wishlistIds, setWishlistIds] = useState<string[]>([]);
   const [viewState, setViewState] = useState<CatalogViewState>("ready");
 
   useEffect(() => {
@@ -62,6 +63,17 @@ export function ProductListingClient() {
         }
       })
       .catch(() => {});
+
+    function syncWishlist() {
+      apiFetch<{ ids: string[] }>("/api/wishlist")
+        .then((res) => {
+          if (Array.isArray(res.ids)) setWishlistIds(res.ids);
+        })
+        .catch(() => {});
+    }
+    syncWishlist();
+    window.addEventListener(ZOVIA_SYNC_EVENT, syncWishlist);
+    return () => window.removeEventListener(ZOVIA_SYNC_EVENT, syncWishlist);
   }, []);
   const [searchQuery, setSearchQuery] = useState(initialQueryParam);
   const [selectedCategories, setSelectedCategories] = useState<CatalogCategory[]>(
@@ -482,6 +494,7 @@ export function ProductListingClient() {
                   product={product}
                   index={i}
                   showWishlist
+                  initialWishlisted={wishlistIds.includes(product.id)}
                 />
               ))}
             </div>

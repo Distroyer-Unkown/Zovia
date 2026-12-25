@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -8,6 +8,7 @@ import { apiFetch, emitZoviaSync } from "@/lib/api";
 import { useCurrency } from "@/lib/currency";
 import { cn } from "@/lib/cn";
 import { Price } from "@/components/Price";
+import { useToast } from "@/components/Toast";
 import { Card, Heart, Shield, Shipping } from "@/components/icons";
 
 type AccountTab = "orders" | "profile" | "wishlist" | "security" | "payments";
@@ -41,6 +42,7 @@ function isValidTab(t: string | null): t is AccountTab {
 
 export function AccountDashboardClient() {
   const router = useRouter();
+  const { toast } = useToast();
   const { formatPrice } = useCurrency();
   const searchParams = useSearchParams();
   const tabParam = searchParams.get("tab");
@@ -49,6 +51,35 @@ export function AccountDashboardClient() {
     isValidTab(tabParam) ? tabParam : "orders",
   );
   const [wishlistItems, setWishlistItems] = useState(WISHLIST_ITEMS);
+  const [addresses, setAddresses] = useState([
+    {
+      id: "home",
+      label: "Aarav Mehta (Home)",
+      street: "402 Indiranagar 100ft Rd",
+      city: "Bengaluru",
+      postalCode: "560038",
+      country: "India",
+      phone: "+91 98450 11223",
+      isDefault: true,
+    },
+    {
+      id: "studio",
+      label: "Aarav Mehta (London Studio)",
+      street: "24 Clerkenwell Green",
+      city: "London",
+      postalCode: "EC1R 0NA",
+      country: "UK",
+      phone: "+44 20 7946 0921",
+      isDefault: false,
+    },
+  ]);
+  const [showAddAddr, setShowAddAddr] = useState(false);
+  const [addrLabel, setAddrLabel] = useState("");
+  const [addrStreet, setAddrStreet] = useState("");
+  const [addrCity, setAddrCity] = useState("");
+  const [addrPostal, setAddrPostal] = useState("");
+  const [addrCountry, setAddrCountry] = useState("India");
+  const [addrPhone, setAddrPhone] = useState("");
   const [latestOrder, setLatestOrder] = useState({
     id: "ZOV-2026-84912",
     status: "In Transit",
@@ -102,7 +133,46 @@ export function AccountDashboardClient() {
         }
       })
       .catch(() => {});
+
+    apiFetch<{ addresses: typeof addresses }>("/api/addresses")
+      .then((res) => {
+        if (Array.isArray(res.addresses) && res.addresses.length > 0) {
+          setAddresses(res.addresses);
+        }
+      })
+      .catch(() => {});
   }, []);
+
+  async function handleAddAddress(e: FormEvent) {
+    e.preventDefault();
+    try {
+      const res = await apiFetch<{ addresses: typeof addresses }>(
+        "/api/addresses",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            label: addrLabel,
+            street: addrStreet,
+            city: addrCity,
+            postalCode: addrPostal,
+            country: addrCountry,
+            phone: addrPhone,
+            isDefault: addresses.length === 0,
+          }),
+        },
+      );
+      setAddresses(res.addresses);
+      setShowAddAddr(false);
+      setAddrLabel("");
+      setAddrStreet("");
+      setAddrCity("");
+      setAddrPostal("");
+      setAddrPhone("");
+      toast("Address saved");
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Could not save address");
+    }
+  }
 
   const navItems: {
     id: AccountTab;
@@ -237,32 +307,151 @@ export function AccountDashboardClient() {
         {/* Profile & Addresses */}
         {tab === "profile" && (
           <section className="flex flex-col gap-4 rounded-card border border-outline-variant bg-surface p-6 shadow-base">
-            <h2 className="font-display text-2xl text-ink">
-              Profile &amp; Saved Addresses
-            </h2>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="font-display text-2xl text-ink">
+                Profile &amp; Saved Addresses
+              </h2>
+              <button
+                type="button"
+                onClick={() => setShowAddAddr((prev) => !prev)}
+                className="rounded-input bg-primary px-3.5 py-2 text-xs font-semibold text-surface transition-colors hover:bg-primary-container"
+              >
+                {showAddAddr ? "Cancel" : "+ Add new address"}
+              </button>
+            </div>
+
+            {showAddAddr && (
+              <form
+                onSubmit={handleAddAddress}
+                className="grid grid-cols-1 gap-3 rounded-card border border-primary/40 bg-background/60 p-4 sm:grid-cols-2"
+              >
+                <input
+                  type="text"
+                  required
+                  value={addrLabel}
+                  onChange={(e) => setAddrLabel(e.target.value)}
+                  placeholder="Label (e.g. Aarav Mehta (Office))"
+                  className="rounded-input border border-outline-variant bg-surface px-3 py-2 text-xs text-ink"
+                />
+                <input
+                  type="text"
+                  required
+                  value={addrPhone}
+                  onChange={(e) => setAddrPhone(e.target.value)}
+                  placeholder="Phone (e.g. +91 98450 11223)"
+                  className="rounded-input border border-outline-variant bg-surface px-3 py-2 font-mono text-xs text-ink"
+                />
+                <input
+                  type="text"
+                  required
+                  value={addrStreet}
+                  onChange={(e) => setAddrStreet(e.target.value)}
+                  placeholder="Street address"
+                  className="rounded-input border border-outline-variant bg-surface px-3 py-2 text-xs text-ink sm:col-span-2"
+                />
+                <input
+                  type="text"
+                  required
+                  value={addrCity}
+                  onChange={(e) => setAddrCity(e.target.value)}
+                  placeholder="City"
+                  className="rounded-input border border-outline-variant bg-surface px-3 py-2 text-xs text-ink"
+                />
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    required
+                    value={addrPostal}
+                    onChange={(e) => setAddrPostal(e.target.value)}
+                    placeholder="PIN / ZIP"
+                    className="w-1/2 rounded-input border border-outline-variant bg-surface px-3 py-2 font-mono text-xs text-ink"
+                  />
+                  <input
+                    type="text"
+                    required
+                    value={addrCountry}
+                    onChange={(e) => setAddrCountry(e.target.value)}
+                    placeholder="Country"
+                    className="w-1/2 rounded-input border border-outline-variant bg-surface px-3 py-2 text-xs text-ink"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="rounded-input bg-primary py-2 text-xs font-semibold text-surface hover:bg-primary-container sm:col-span-2"
+                >
+                  Save Address
+                </button>
+              </form>
+            )}
+
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <div className="rounded-card border border-outline-variant p-4">
-                <span className="text-xs font-semibold text-primary">
-                  Default · India
-                </span>
-                <p className="mt-1 text-sm font-semibold text-ink">
-                  Aarav Mehta
-                </p>
-                <p className="text-xs text-variant">
-                  402 Indiranagar 100ft Rd, Bengaluru 560038
-                </p>
-              </div>
-              <div className="rounded-card border border-outline-variant p-4">
-                <span className="text-xs font-semibold text-variant">
-                  UK Studio
-                </span>
-                <p className="mt-1 text-sm font-semibold text-ink">
-                  Aarav Mehta
-                </p>
-                <p className="text-xs text-variant">
-                  24 Clerkenwell Green, London EC1R 0NA
-                </p>
-              </div>
+              {addresses.map((addr) => (
+                <div
+                  key={addr.id}
+                  className={cn(
+                    "flex flex-col justify-between gap-3 rounded-card border p-4",
+                    addr.isDefault
+                      ? "border-primary bg-primary-tint/20"
+                      : "border-outline-variant",
+                  )}
+                >
+                  <div>
+                    <span
+                      className={cn(
+                        "text-xs font-semibold",
+                        addr.isDefault ? "text-primary" : "text-variant",
+                      )}
+                    >
+                      {addr.isDefault ? `Default · ${addr.country}` : addr.country}
+                    </span>
+                    <p className="mt-1 text-sm font-semibold text-ink">
+                      {addr.label}
+                    </p>
+                    <p className="text-xs text-variant">
+                      {addr.street}, {addr.city} {addr.postalCode}
+                    </p>
+                    <p className="mt-0.5 font-mono text-xs text-variant">
+                      {addr.phone}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-3 border-t border-outline-variant/60 pt-2.5 text-xs">
+                    {!addr.isDefault && (
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const res = await apiFetch<{
+                            addresses: typeof addresses;
+                          }>("/api/addresses", {
+                            method: "PATCH",
+                            body: JSON.stringify({ addressId: addr.id }),
+                          });
+                          setAddresses(res.addresses);
+                          toast("Default address updated");
+                        }}
+                        className="font-semibold text-primary hover:underline"
+                      >
+                        Set default
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const res = await apiFetch<{
+                          addresses: typeof addresses;
+                        }>(
+                          `/api/addresses?addressId=${encodeURIComponent(addr.id)}`,
+                          { method: "DELETE" },
+                        );
+                        setAddresses(res.addresses);
+                        toast("Address removed");
+                      }}
+                      className="font-medium text-variant hover:text-error"
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </div>
+              ))}
             </div>
           </section>
         )}

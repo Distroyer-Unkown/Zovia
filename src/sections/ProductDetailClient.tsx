@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import type { Product, ProductEdition, ProductReview } from "@/types";
@@ -66,6 +66,16 @@ export function ProductDetailClient({ product }: { product: Product }) {
   const [selectedEdition, setSelectedEdition] = useState(editions[0]);
   const [wishlisted, setWishlisted] = useState(false);
   const [adding, setAdding] = useState(false);
+
+  useEffect(() => {
+    apiFetch<{ ids: string[] }>("/api/wishlist")
+      .then((res) => {
+        if (Array.isArray(res.ids)) {
+          setWishlisted(res.ids.includes(product.id));
+        }
+      })
+      .catch(() => {});
+  }, [product.id]);
   const [pinCode, setPinCode] = useState("560001");
   const [deliveryWindow, setDeliveryWindow] = useState(
     "Thu, Dec 26 – Sat, Dec 28",

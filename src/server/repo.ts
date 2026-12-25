@@ -295,6 +295,42 @@ export async function repoCreateProduct(product: Product): Promise<Product> {
   return product;
 }
 
+export async function repoUpdateProduct(
+  id: string,
+  patch: { priceInr?: number; title?: string },
+): Promise<Product | null> {
+  const sb = getSupabaseAdmin();
+  if (!sb) {
+    const p = getStore().products.find((x) => x.id === id);
+    if (!p) return null;
+    if (patch.priceInr !== undefined) p.priceInr = patch.priceInr;
+    if (patch.title !== undefined) p.title = patch.title;
+    return p;
+  }
+  const updateObj: Record<string, unknown> = {};
+  if (patch.priceInr !== undefined) updateObj.price_inr = patch.priceInr;
+  if (patch.title !== undefined) updateObj.title = patch.title;
+  const { data } = await sb
+    .from("zovia_products")
+    .update(updateObj)
+    .eq("id", id)
+    .select("*")
+    .maybeSingle();
+  return data ? mapProductRow(data) : null;
+}
+
+export async function repoDeleteProduct(id: string): Promise<boolean> {
+  const sb = getSupabaseAdmin();
+  if (!sb) {
+    const store = getStore();
+    const before = store.products.length;
+    store.products = store.products.filter((p) => p.id !== id);
+    return store.products.length < before;
+  }
+  const { error } = await sb.from("zovia_products").delete().eq("id", id);
+  return !error;
+}
+
 /* ---------- Cart & Wishlist ---------- */
 
 export async function repoGetCart(userId: string): Promise<CartState> {
@@ -656,4 +692,106 @@ export async function repoCreateSupportTicket(
     created_at: ticket.createdAt,
   });
   return ticket;
+}
+
+/* ---------- Addresses ---------- */
+
+export async function repoListAddresses(
+  userId: string,
+): Promise<AddressRecord[]> {
+  const sb = getSupabaseAdmin();
+  if (!sb) {
+    return getStore().users.find((u) => u.id === userId)?.addresses ?? [];
+  }
+  const { data } = await sb
+    .from("zovia_addresses")
+    .select("*")
+    .eq("user_id", userId);
+  return (data ?? []).map(mapAddressRow);
+}
+
+export async function repoAddAddress(
+  userId: string,
+  addr: AddressRecord,
+): Promise<AddressRecord[]> {
+  const sb = getSupabaseAdmin();
+  if (!sb) {
+    const user = getStore().users.find((u) => u.id === userId);
+    if (user) {
+      if (addr.isDefault) {
+        user.addresses.forEach((a) => {
+          a.isDefault = false;
+        });
+      }
+      user.addresses.push(addr);
+      return user.addresses;
+    }
+    return [];
+  }
+  if (addr.isDefault) {
+    await sb
+      .from("zovia_addresses")
+      .update({ is_default: false })
+      .eq("user_id", userId);
+  }
+  await sb.from("zovia_addresses").insert({
+    id: addr.id,
+    user_id: userId,
+    label: addr.label,
+    street: addr.street,
+    city: addr.city,
+    postal_code: addr.postalCode,
+    country: addr.country,
+    phone: addr.phone,
+    is_default: addr.isDefault,
+  });
+  return repoListAddresses(userId);
+}
+
+export async function repoSetDefaultAddress(
+  userId: string,
+  addressId: string,
+): Promise<AddressRecord[]> {
+  const sb = getSupabaseAdmin();
+  if (!sb) {
+    const user = getStore().users.find((u) => u.id === userId);
+    if (user) {
+      user.addresses.forEach((a) => {
+        a.isDefault = a.id === addressId;
+      });
+      return user.addresses;
+    }
+    return [];
+  }
+  await sb
+    .from("zovia_addresses")
+    .update({ is_default: false })
+    .eq("user_id", userId);
+  await sb
+    .from("zovia_addresses")
+    .update({ is_default: true })
+    .eq("user_id", userId)
+    .eq("id", addressId);
+  return repoListAddresses(userId);
+}
+
+export async function repoDeleteAddress(
+  userId: string,
+  addressId: string,
+): Promise<AddressRecord[]> {
+  const sb = getSupabaseAdmin();
+  if (!sb) {
+    const user = getStore().users.find((u) => u.id === userId);
+    if (user) {
+      user.addresses = user.addresses.filter((a) => a.id !== addressId);
+      return user.addresses;
+    }
+    return [];
+  }
+  await sb
+    .from("zovia_addresses")
+    .delete()
+    .eq("user_id", userId)
+    .eq("id", addressId);
+  return repoListAddresses(userId);
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { motion } from "framer-motion";
@@ -24,6 +24,7 @@ interface ProductCardProps {
   index?: number;
   onAddToCart?: (product: Product) => void;
   showWishlist?: boolean;
+  initialWishlisted?: boolean;
   className?: string;
 }
 
@@ -37,13 +38,18 @@ export function ProductCard({
   index = 0,
   onAddToCart,
   showWishlist = false,
+  initialWishlisted = false,
   className,
 }: ProductCardProps) {
   const { toast } = useToast();
   const reduced = usePrefersReducedMotion();
   const [loaded, setLoaded] = useState(false);
-  const [wishlisted, setWishlisted] = useState(false);
+  const [wishlisted, setWishlisted] = useState(initialWishlisted);
   const [adding, setAdding] = useState(false);
+
+  useEffect(() => {
+    setWishlisted(initialWishlisted);
+  }, [initialWishlisted]);
 
   const delay = reduced ? 0 : index * 0.06;
   const from = reduced ? { opacity: 0 } : { opacity: 0, y: 24 };
