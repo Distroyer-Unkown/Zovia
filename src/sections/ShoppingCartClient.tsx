@@ -112,11 +112,6 @@ function HoldToCheckoutButton({ onComplete }: { onComplete: () => void }) {
     };
   }, []);
 
-  const secondsLeft = Math.max(
-    0,
-    (HOLD_DURATION_MS * (1 - progress)) / 1000,
-  ).toFixed(1);
-
   const stageIndex = Math.min(
     HOLD_MESSAGES.length - 1,
     Math.floor(progress * HOLD_MESSAGES.length),
@@ -125,7 +120,7 @@ function HoldToCheckoutButton({ onComplete }: { onComplete: () => void }) {
   const labelText = completed
     ? "Opening checkout…"
     : holding
-      ? `${HOLD_MESSAGES[stageIndex]} · ${secondsLeft}s`
+      ? HOLD_MESSAGES[stageIndex]
       : "Hold 3s to checkout";
 
   const waveOffsetA = Math.sin(wavePhase) * 6;

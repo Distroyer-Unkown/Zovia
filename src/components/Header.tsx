@@ -16,6 +16,7 @@ import { cn } from "@/lib/cn";
 import { useToast } from "./Toast";
 import { SearchBar } from "./SearchBar";
 import { CountryCurrencyDropdown } from "./CountryCurrencyDropdown";
+import { ThemeToggleSlider } from "./ThemeToggleSlider";
 import { Cart, Heart, Offer, Storefront } from "./icons";
 
 export function Header() {
@@ -148,6 +149,8 @@ export function Header() {
           >
             <SearchIcon />
           </button>
+
+          <ThemeToggleSlider />
 
           <CountryCurrencyDropdown className="hidden shrink-0 sm:block" />
 
