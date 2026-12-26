@@ -53,9 +53,16 @@ const INITIAL_ITEMS: CartItem[] = [
 
 const HOLD_DURATION_MS = 3000;
 
+const HOLD_MESSAGES = [
+  "Forgot anything?",
+  "Locking your order…",
+  "Almost there…",
+] as const;
+
 function HoldToCheckoutButton({ onComplete }: { onComplete: () => void }) {
   const [holding, setHolding] = useState(false);
   const [progress, setProgress] = useState(0);
+  const [wavePhase, setWavePhase] = useState(0);
   const [completed, setCompleted] = useState(false);
   const rafRef = useRef<number | null>(null);
   const startTimeRef = useRef<number>(0);
@@ -69,6 +76,7 @@ function HoldToCheckoutButton({ onComplete }: { onComplete: () => void }) {
       rafRef.current = null;
     }
     setProgress(0);
+    setWavePhase(0);
   }
 
   function startHold() {
@@ -80,6 +88,7 @@ function HoldToCheckoutButton({ onComplete }: { onComplete: () => void }) {
       const elapsed = now - startTimeRef.current;
       const next = Math.min(1, elapsed / HOLD_DURATION_MS);
       setProgress(next);
+      setWavePhase(elapsed * 0.012);
 
       if (next >= 1) {
         completedRef.current = true;
@@ -108,11 +117,19 @@ function HoldToCheckoutButton({ onComplete }: { onComplete: () => void }) {
     (HOLD_DURATION_MS * (1 - progress)) / 1000,
   ).toFixed(1);
 
+  const stageIndex = Math.min(
+    HOLD_MESSAGES.length - 1,
+    Math.floor(progress * HOLD_MESSAGES.length),
+  );
+
   const labelText = completed
     ? "Opening checkout…"
     : holding
-      ? `Hold to confirm · ${secondsLeft}s`
+      ? `${HOLD_MESSAGES[stageIndex]} · ${secondsLeft}s`
       : "Hold 3s to checkout";
+
+  const waveOffsetA = Math.sin(wavePhase) * 6;
+  const waveOffsetB = Math.cos(wavePhase * 1.35) * 7;
 
   return (
     <button
@@ -138,45 +155,71 @@ function HoldToCheckoutButton({ onComplete }: { onComplete: () => void }) {
       }}
       aria-label="Hold for 3 seconds to proceed to checkout"
       className={cn(
-        "relative inline-flex w-full select-none touch-none items-center justify-center overflow-hidden rounded-full border-2 border-primary bg-primary-tint/35 px-6 py-3.5 text-sm font-semibold shadow-base transition-transform duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50",
-        holding && !completed ? "scale-[0.985]" : "hover:bg-primary-tint/55",
+        "relative inline-flex w-full select-none touch-none items-center justify-center overflow-hidden rounded-full border-2 border-primary bg-primary-tint/35 px-6 py-3.5 text-sm font-semibold shadow-base transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50",
+        holding && !completed
+          ? "scale-[0.985] shadow-[0_0_24px_rgba(14,116,144,0.28)]"
+          : "hover:bg-primary-tint/55",
       )}
     >
-      {/* Fluid fill layer */}
+      {/* Back fluid wave layer for depth */}
       <span
         aria-hidden="true"
         className={cn(
-          "pointer-events-none absolute inset-y-0 left-0 bg-primary",
+          "pointer-events-none absolute inset-y-0 left-0 bg-primary/45",
           !holding && !completed && "transition-[width] duration-300 ease-out",
         )}
-        style={{ width: `${progress * 100}%` }}
+        style={{ width: `${Math.min(100, progress * 100 + (progress > 0 && progress < 1 ? 2.5 : 0))}%` }}
       >
-        {/* Subtle liquid wave edge while filling */}
         {progress > 0 && progress < 1 && (
           <svg
-            viewBox="0 0 24 100"
+            viewBox="0 0 28 100"
             preserveAspectRatio="none"
-            className="absolute -right-3 top-0 h-full w-4 text-primary"
+            className="absolute -right-4 top-0 h-full w-6 text-primary/45"
           >
             <path
-              d="M0,0 Q12,25 4,50 T0,100 L0,100 L0,0 Z"
+              d={`M0,0 Q${14 + waveOffsetB},25 ${6 - waveOffsetB * 0.4},50 T0,100 L0,100 L0,0 Z`}
               fill="currentColor"
             />
           </svg>
         )}
       </span>
 
-      {/* Base ink/primary text */}
-      <span className="relative z-10 inline-flex items-center gap-2 text-primary">
+      {/* Primary fluid fill layer with animated liquid wave crest */}
+      <span
+        aria-hidden="true"
+        className={cn(
+          "pointer-events-none absolute inset-y-0 left-0 bg-gradient-to-r from-primary-container via-primary to-primary",
+          !holding && !completed && "transition-[width] duration-300 ease-out",
+        )}
+        style={{ width: `${progress * 100}%` }}
+      >
+        {/* Subtle top liquid sheen */}
+        <span className="absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/15 to-transparent" />
+        {progress > 0 && progress < 1 && (
+          <svg
+            viewBox="0 0 28 100"
+            preserveAspectRatio="none"
+            className="absolute -right-4 top-0 h-full w-6 text-primary"
+          >
+            <path
+              d={`M0,0 Q${15 + waveOffsetA},25 ${7 + waveOffsetA * 0.5},50 T0,100 L0,100 L0,0 Z`}
+              fill="currentColor"
+            />
+          </svg>
+        )}
+      </span>
+
+      {/* Base primary text */}
+      <span className="relative z-10 inline-flex items-center gap-2 whitespace-nowrap text-primary">
         <span>{labelText}</span>
-        <ArrowRight className="h-4 w-4" />
+        <ArrowRight className="h-4 w-4 shrink-0" />
       </span>
 
       {/* White text revealed inside the filled fluid */}
       <span
         aria-hidden="true"
         className={cn(
-          "pointer-events-none absolute inset-0 z-20 inline-flex items-center justify-center gap-2 text-surface",
+          "pointer-events-none absolute inset-0 z-20 inline-flex items-center justify-center gap-2 whitespace-nowrap text-surface",
           !holding && !completed && "transition-[clip-path] duration-300 ease-out",
         )}
         style={{
@@ -184,7 +227,7 @@ function HoldToCheckoutButton({ onComplete }: { onComplete: () => void }) {
         }}
       >
         <span>{labelText}</span>
-        <ArrowRight className="h-4 w-4" />
+        <ArrowRight className="h-4 w-4 shrink-0" />
       </span>
     </button>
   );
