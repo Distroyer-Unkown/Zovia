@@ -73,6 +73,12 @@ body {
   transition: background-color 320ms var(--ease-surface), color 320ms var(--ease-surface);
 }
 
+@media (max-width: 767px) {
+  body {
+    padding-bottom: 5rem;
+  }
+}
+
 /* ------------------------------------------------------------------ *
  * Dark Theme (from Stitch project 8140013989017715539)
  * Scoped strictly to html[data-theme="dark"] — light theme untouched.

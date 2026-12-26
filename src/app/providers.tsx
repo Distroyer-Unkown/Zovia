@@ -6,6 +6,7 @@ import { CurrencyProvider } from "@/lib/currency";
 import { QuickViewProvider } from "@/lib/quickview";
 import { CartDrawer } from "@/components/CartDrawer";
 import { CompareTray } from "@/components/CompareTray";
+import { MobileBottomNav } from "@/components/MobileBottomNav";
 import { ScrollProgressBar } from "@/components/MotionGraphics";
 import { QuickViewModal } from "@/components/QuickViewModal";
 import { ToastProvider } from "@/components/Toast";
@@ -22,6 +23,7 @@ export function Providers({ children }: { children: ReactNode }) {
             <CompareTray />
             <QuickViewModal />
             <CartDrawer />
+            <MobileBottomNav />
           </QuickViewProvider>
         </CompareProvider>
       </ToastProvider>

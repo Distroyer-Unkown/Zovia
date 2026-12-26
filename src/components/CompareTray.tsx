@@ -36,7 +36,7 @@ export function CompareTray() {
   return (
     <>
       {/* Floating Compare Bar */}
-      <div className="fixed bottom-4 left-1/2 z-40 w-[calc(100%-2rem)] max-w-2xl -translate-x-1/2 rounded-full border border-outline-variant bg-surface/90 px-4 py-2.5 shadow-lift backdrop-blur-md">
+      <div className="fixed bottom-20 left-1/2 z-40 w-[calc(100%-2rem)] max-w-2xl -translate-x-1/2 rounded-full border border-outline-variant bg-surface/90 px-4 py-2.5 shadow-lift backdrop-blur-md md:bottom-4">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 overflow-x-auto">
             {items.map((item) => (

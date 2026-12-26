@@ -73,16 +73,17 @@ export function CatalogueIndex() {
         size="sm"
         onAction={() => router.push("/products")}
       />
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+      <div className="flex items-stretch gap-2.5 overflow-x-auto pb-1 md:grid md:grid-cols-3 md:gap-3 lg:grid-cols-6">
         {categories.map((category, i) => (
-          <CategoryTile
-            key={category.id}
-            category={category}
-            index={i}
-            onOpen={(c) =>
-              router.push(CATEGORY_ROUTE_MAP[c.name] ?? "/products")
-            }
-          />
+          <div key={category.id} className="min-w-[140px] shrink-0 md:min-w-0">
+            <CategoryTile
+              category={category}
+              index={i}
+              onOpen={(c) =>
+                router.push(CATEGORY_ROUTE_MAP[c.name] ?? "/products")
+              }
+            />
+          </div>
         ))}
       </div>
     </section>

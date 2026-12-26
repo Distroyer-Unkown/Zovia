@@ -154,7 +154,7 @@ export function Header() {
 
           <ThemeToggleSlider />
 
-          <CountryCurrencyDropdown className="hidden shrink-0 sm:block" />
+          <CountryCurrencyDropdown className="shrink-0" />
 
           {/* User */}
           <Link

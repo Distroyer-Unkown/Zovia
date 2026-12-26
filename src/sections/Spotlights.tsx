@@ -37,7 +37,7 @@ export function Spotlights() {
             onInspect={(s) => inspectSpotlight(s.id)}
           />
         </div>
-        <div className="flex flex-col gap-4 lg:col-span-5">
+        <div className="grid grid-cols-2 gap-3 lg:col-span-5 lg:flex lg:flex-col lg:gap-4">
           {side.map((item, i) => (
             <SpotlightCard
               key={item.id}

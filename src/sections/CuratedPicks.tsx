@@ -35,7 +35,7 @@ export function CuratedPicks() {
         divider
         onAction={() => router.push("/products")}
       />
-      <div className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 items-stretch gap-3 sm:gap-4 lg:grid-cols-4">
         {PRODUCTS.map((product, i) => (
           <ProductCard
             key={product.id}
