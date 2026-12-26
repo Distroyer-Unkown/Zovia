@@ -1,5 +1,6 @@
 import { randomInt } from "node:crypto";
 import { ApiError, handleApiError, ok, parseJsonBody } from "@/server/http";
+import { sendOrderConfirmationEmail } from "@/server/mailer";
 import {
   isRazorpayConfigured,
   verifyRazorpaySignature,
@@ -86,8 +87,17 @@ export async function POST(req: Request) {
     const cartKey = getDefaultCartKey(user.id);
     await repoSaveCart(cartKey, { items: [], couponCode: null });
 
+    const emailDelivery = await sendOrderConfirmationEmail({
+      to: user.email,
+      orderId: order.id,
+      totalInr: order.totalInr,
+      currency: order.currency,
+      awb: order.awb,
+    });
+
     return ok({
       verified: true,
+      emailDelivery,
       order,
     });
   } catch (err) {

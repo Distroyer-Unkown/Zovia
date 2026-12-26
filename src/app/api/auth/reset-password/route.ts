@@ -5,6 +5,7 @@ import {
   validatePasswordStrength,
 } from "@/server/crypto";
 import { ApiError, handleApiError, ok, parseJsonBody } from "@/server/http";
+import { sendOtpEmail } from "@/server/mailer";
 import {
   repoFindUserById,
   repoFindUserByIdentifier,
@@ -33,18 +34,27 @@ export async function POST(req: Request) {
       }
 
       const challengeId = `rst_${randomUUID()}`;
+      const otpCode = generateNumericOtp(6);
       await repoSaveOtpChallenge({
         id: challengeId,
         identifier,
-        code: generateNumericOtp(6),
+        code: otpCode,
         purpose: "reset-password",
         expiresAt: Date.now() + 10 * 60 * 1000,
         verified: false,
       });
+      const emailDelivery = identifier.includes("@")
+        ? await sendOtpEmail({
+            to: identifier,
+            code: otpCode,
+            purpose: "reset-password",
+          })
+        : "sandbox";
 
       return ok({
         sent: true,
         challengeId,
+        emailDelivery,
       });
     }
 

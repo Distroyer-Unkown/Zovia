@@ -5,6 +5,7 @@ import {
   validatePasswordStrength,
 } from "@/server/crypto";
 import { ApiError, handleApiError, ok, parseJsonBody } from "@/server/http";
+import { sendOtpEmail } from "@/server/mailer";
 import {
   repoCreateUser,
   repoFindUserByIdentifier,
@@ -77,19 +78,26 @@ export async function POST(req: Request) {
     await repoCreateUser(newUser);
 
     const challengeId = `chl_${randomUUID()}`;
+    const otpCode = generateNumericOtp(6);
     await repoSaveOtpChallenge({
       id: challengeId,
       identifier: email,
-      code: generateNumericOtp(6),
+      code: otpCode,
       purpose: "register",
       expiresAt: Date.now() + 5 * 60 * 1000,
       verified: false,
+    });
+    const emailDelivery = await sendOtpEmail({
+      to: email,
+      code: otpCode,
+      purpose: "register",
     });
 
     return ok(
       {
         challengeId,
         otpExpiresInSeconds: 300,
+        emailDelivery,
         user: toPublicUser(newUser),
       },
       201,

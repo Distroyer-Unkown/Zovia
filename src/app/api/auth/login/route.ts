@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { generateNumericOtp, verifyPassword } from "@/server/crypto";
 import { ApiError, handleApiError, ok, parseJsonBody } from "@/server/http";
+import { sendOtpEmail } from "@/server/mailer";
 import { repoFindUserByIdentifier, repoSaveOtpChallenge } from "@/server/repo";
 import { attachSessionCookie } from "@/server/session";
 import { toPublicUser } from "@/server/store";
@@ -36,18 +37,25 @@ export async function POST(req: Request) {
 
     if (user.twoFactorEnabled) {
       const challengeId = `chl_${randomUUID()}`;
+      const otpCode = generateNumericOtp(6);
       await repoSaveOtpChallenge({
         id: challengeId,
         identifier: user.email,
-        code: generateNumericOtp(6),
+        code: otpCode,
         purpose: "login-2fa",
         expiresAt: Date.now() + 5 * 60 * 1000,
         verified: false,
+      });
+      const emailDelivery = await sendOtpEmail({
+        to: user.email,
+        code: otpCode,
+        purpose: "login-2fa",
       });
 
       return ok({
         requiresTwoFactor: true,
         challengeId,
+        emailDelivery,
         user: toPublicUser(user),
       });
     }
