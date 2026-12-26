@@ -1,6 +1,9 @@
 import { randomInt } from "node:crypto";
 import type { CurrencyCode } from "@/types";
-import { findSellerCouponByCode } from "@/server/coupons";
+import {
+  findSellerCouponByCode,
+  recordSellerCouponRedemption,
+} from "@/server/coupons";
 import { ApiError, handleApiError, ok, parseJsonBody } from "@/server/http";
 import { calculateOrderTotals } from "@/server/pricing";
 import {
@@ -133,6 +136,14 @@ export async function POST(req: Request) {
     };
 
     await repoCreateOrder(order);
+
+    if (sellerCoupon && totals.discountInr > 0) {
+      await recordSellerCouponRedemption({
+        code: sellerCoupon.code,
+        discountInr: totals.discountInr,
+        revenueInr: totals.totalInr,
+      }).catch(() => {});
+    }
 
     return ok(
       {

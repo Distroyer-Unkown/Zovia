@@ -72,9 +72,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               exit={{ opacity: 0, y: reduced ? 12 : 0, scale: 0.98 }}
               transition={{ duration: 0.22, ease: [0.2, 0, 0, 1] }}
               onClick={() => dismiss(item.id)}
-              className="pointer-events-auto flex w-full items-center gap-3 rounded-card border border-outline-variant bg-ink px-4 py-3 text-sm text-surface shadow-lift"
+              className="pointer-events-auto flex w-full items-center gap-3 rounded-card border border-outline-variant bg-ink px-4 py-3 text-sm text-white shadow-lift"
             >
-              <span className="flex h-6 w-6 flex-none items-center justify-center rounded-full bg-seafoam text-primary-container">
+              <span className="flex h-6 w-6 flex-none items-center justify-center rounded-full bg-primary-tint text-primary">
                 <Check className="h-3.5 w-3.5" />
               </span>
               <span className="flex-1 leading-snug">{item.message}</span>

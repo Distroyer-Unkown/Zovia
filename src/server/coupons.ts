@@ -9,6 +9,9 @@ export interface SellerCouponRecord {
   sellerName: string;
   description: string;
   active: boolean;
+  usesCount?: number;
+  discountGivenInr?: number;
+  revenueInr?: number;
   createdAt: string;
 }
 
@@ -21,9 +24,15 @@ const globalForCoupons = globalThis as unknown as {
 
 const CACHE_TTL_MS = 30_000;
 
-export async function listSellerCoupons(): Promise<SellerCouponRecord[]> {
+export async function listSellerCoupons(
+  forceRefresh = false,
+): Promise<SellerCouponRecord[]> {
   const cached = globalForCoupons.__zoviaSellerCoupons;
-  if (cached && Date.now() - cached.loadedAt < CACHE_TTL_MS) {
+  if (
+    !forceRefresh &&
+    cached &&
+    Date.now() - cached.loadedAt < CACHE_TTL_MS
+  ) {
     return cached.items;
   }
 
@@ -31,7 +40,10 @@ export async function listSellerCoupons(): Promise<SellerCouponRecord[]> {
   if (!sb) {
     if (!cached) {
       const empty: SellerCouponRecord[] = [];
-      globalForCoupons.__zoviaSellerCoupons = { items: empty, loadedAt: Date.now() };
+      globalForCoupons.__zoviaSellerCoupons = {
+        items: empty,
+        loadedAt: Date.now(),
+      };
       return empty;
     }
     return cached.items;
@@ -40,7 +52,10 @@ export async function listSellerCoupons(): Promise<SellerCouponRecord[]> {
   try {
     const { data, error } = await sb.storage.from(BUCKET).download(STORAGE_PATH);
     if (error || !data) {
-      globalForCoupons.__zoviaSellerCoupons = { items: [], loadedAt: Date.now() };
+      globalForCoupons.__zoviaSellerCoupons = {
+        items: [],
+        loadedAt: Date.now(),
+      };
       return [];
     }
     const text = await data.text();
@@ -71,7 +86,7 @@ export async function createSellerCoupon(params: {
   productIds: string[];
   sellerName: string;
 }): Promise<SellerCouponRecord> {
-  const existing = await listSellerCoupons();
+  const existing = await listSellerCoupons(true);
   const normalizedCode = params.code.trim().toUpperCase();
   if (existing.some((c) => c.code === normalizedCode && c.active)) {
     throw new Error(`Coupon code "${normalizedCode}" already exists.`);
@@ -85,6 +100,9 @@ export async function createSellerCoupon(params: {
     sellerName: params.sellerName,
     description: `${params.discountPercent}% off ${params.productIds.length} ${params.sellerName} product${params.productIds.length === 1 ? "" : "s"}`,
     active: true,
+    usesCount: 0,
+    discountGivenInr: 0,
+    revenueInr: 0,
     createdAt: new Date().toISOString(),
   };
 
@@ -93,7 +111,7 @@ export async function createSellerCoupon(params: {
 }
 
 export async function deleteSellerCoupon(id: string): Promise<void> {
-  const existing = await listSellerCoupons();
+  const existing = await listSellerCoupons(true);
   const next = existing.filter((c) => c.id !== id);
   await persistSellerCoupons(next);
 }
@@ -102,6 +120,36 @@ export async function findSellerCouponByCode(
   code: string,
 ): Promise<SellerCouponRecord | null> {
   const normalized = code.trim().toUpperCase();
-  const all = await listSellerCoupons();
-  return all.find((c) => c.active && c.code === normalized) ?? null;
+  const cached = await listSellerCoupons(false);
+  const hit = cached.find((c) => c.active && c.code === normalized);
+  if (hit) return hit;
+
+  // Force refresh so newly created coupons work immediately across serverless instances
+  const fresh = await listSellerCoupons(true);
+  return fresh.find((c) => c.active && c.code === normalized) ?? null;
+}
+
+export async function recordSellerCouponRedemption(params: {
+  code: string;
+  discountInr: number;
+  revenueInr: number;
+}): Promise<void> {
+  const normalized = params.code.trim().toUpperCase();
+  const all = await listSellerCoupons(true);
+  let updated = false;
+  const next = all.map((c) => {
+    if (c.active && c.code === normalized) {
+      updated = true;
+      return {
+        ...c,
+        usesCount: (c.usesCount ?? 0) + 1,
+        discountGivenInr: (c.discountGivenInr ?? 0) + params.discountInr,
+        revenueInr: (c.revenueInr ?? 0) + params.revenueInr,
+      };
+    }
+    return c;
+  });
+  if (updated) {
+    await persistSellerCoupons(next);
+  }
 }

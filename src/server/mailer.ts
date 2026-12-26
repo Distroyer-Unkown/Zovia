@@ -157,3 +157,22 @@ export async function sendLoginConfirmationEmail(params: {
     `,
   });
 }
+
+export async function sendPriceAlertConfirmationEmail(params: {
+  to: string;
+  productTitle: string;
+  currentPriceInr: number;
+}): Promise<"sent" | "sandbox"> {
+  return sendViaResend({
+    to: params.to,
+    subject: `Price-drop alert active: ${params.productTitle}`,
+    idempotencyKey: `price-alert-${params.to}-${params.productTitle}`,
+    html: `
+      <div style="font-family:system-ui,sans-serif;max-width:520px;margin:0 auto;padding:24px;color:#2c3e50">
+        <h2 style="margin:0 0 8px;color:#007a8e">Price-drop alert enabled</h2>
+        <p style="margin:0 0 12px;font-size:14px">We&apos;ll email you right away if <strong>${params.productTitle}</strong> drops below <strong>₹${params.currentPriceInr.toLocaleString("en-IN")}</strong>.</p>
+        <p style="margin:0;font-size:13px;color:#5c4e4c">Zovia Marketplace · Discover more. Shop smarter.</p>
+      </div>
+    `,
+  });
+}

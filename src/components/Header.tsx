@@ -12,6 +12,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { apiFetch, ZOVIA_SYNC_EVENT } from "@/lib/api";
 import { NAV_TABS } from "@/lib/data";
+import { useQuickView } from "@/lib/quickview";
 import { cn } from "@/lib/cn";
 import { useToast } from "./Toast";
 import { SearchBar } from "./SearchBar";
@@ -21,6 +22,7 @@ import { Cart, Heart, Offer, Storefront } from "./icons";
 
 export function Header() {
   const { toast } = useToast();
+  const { openCartDrawer } = useQuickView();
   const pathname = usePathname();
   const router = useRouter();
   const active = pathname.startsWith("/products") ? "All Products" : "Discover";
@@ -176,9 +178,10 @@ export function Header() {
             <Heart className="h-5 w-5" />
           </WishlistButton>
 
-          {/* Cart */}
-          <Link
-            href="/cart"
+          {/* Cart — opens instant slide-over drawer */}
+          <button
+            type="button"
+            onClick={openCartDrawer}
             aria-label={`Shopping cart, ${cartCount ?? 0} items`}
             className="relative inline-flex items-center gap-1.5 rounded-input bg-primary-tint px-3 py-2 text-on-primary-tint transition-colors duration-150 hover:bg-primary/15"
           >
@@ -186,7 +189,7 @@ export function Header() {
             <span className="text-sm font-semibold tabular-nums">
               {cartCount === null ? "·" : cartCount}
             </span>
-          </Link>
+          </button>
         </div>
       </div>
 

@@ -13,6 +13,9 @@ interface SellerCoupon {
   discountPercent: number;
   productIds: string[];
   description: string;
+  usesCount?: number;
+  discountGivenInr?: number;
+  revenueInr?: number;
 }
 
 interface SellerOrder {
@@ -638,53 +641,103 @@ export function SellerDashboardClient() {
           </form>
 
           {sellerCoupons.length > 0 && (
-            <div className="mt-4 divide-y divide-outline-variant">
-              {sellerCoupons.map((cpn) => (
-                <div
-                  key={cpn.id}
-                  className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
-                >
-                  <div className="flex items-center gap-3">
-                    <span className="rounded-input border border-primary/40 bg-primary-tint px-2.5 py-1 font-mono text-xs font-semibold text-on-primary-tint">
-                      {cpn.code}
-                    </span>
-                    <div>
-                      <p className="text-sm font-semibold text-ink">
-                        {cpn.discountPercent}% off
-                      </p>
-                      <p className="text-xs text-variant">{cpn.description}</p>
+            <div className="mt-4 flex flex-col gap-3">
+              <div className="grid grid-cols-3 gap-3 rounded-card border border-outline-variant bg-background/50 p-3 text-center">
+                <div>
+                  <span className="block text-[11px] text-variant">
+                    Total Redemptions
+                  </span>
+                  <span className="font-mono text-base font-semibold tabular-nums text-ink">
+                    {sellerCoupons.reduce(
+                      (sum, c) => sum + (c.usesCount ?? 0),
+                      0,
+                    )}
+                  </span>
+                </div>
+                <div>
+                  <span className="block text-[11px] text-variant">
+                    Discounts Given
+                  </span>
+                  <span className="font-mono text-base font-semibold tabular-nums text-ink">
+                    {formatPrice(
+                      sellerCoupons.reduce(
+                        (sum, c) => sum + (c.discountGivenInr ?? 0),
+                        0,
+                      ),
+                    )}
+                  </span>
+                </div>
+                <div>
+                  <span className="block text-[11px] text-variant">
+                    Coupon Revenue
+                  </span>
+                  <span className="font-mono text-base font-semibold tabular-nums text-primary">
+                    {formatPrice(
+                      sellerCoupons.reduce(
+                        (sum, c) => sum + (c.revenueInr ?? 0),
+                        0,
+                      ),
+                    )}
+                  </span>
+                </div>
+              </div>
+
+              <div className="divide-y divide-outline-variant">
+                {sellerCoupons.map((cpn) => (
+                  <div
+                    key={cpn.id}
+                    className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+                  >
+                    <div className="flex items-center gap-3">
+                      <span className="rounded-input border border-primary/40 bg-primary-tint px-2.5 py-1 font-mono text-xs font-semibold text-on-primary-tint">
+                        {cpn.code}
+                      </span>
+                      <div>
+                        <p className="text-sm font-semibold text-ink">
+                          {cpn.discountPercent}% off ·{" "}
+                          <span className="font-mono text-xs text-primary">
+                            {cpn.usesCount ?? 0} uses
+                          </span>
+                        </p>
+                        <p className="text-xs text-variant">
+                          {cpn.description} · Revenue{" "}
+                          {formatPrice(cpn.revenueInr ?? 0)}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigator.clipboard
+                            ?.writeText(cpn.code)
+                            .catch(() => {});
+                          toast(`Copied ${cpn.code}`);
+                        }}
+                        className="rounded-input border border-outline-variant px-2.5 py-1 text-xs font-medium text-ink hover:border-primary"
+                      >
+                        Copy
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await apiFetch(
+                            `/api/seller/coupons?id=${encodeURIComponent(cpn.id)}`,
+                            { method: "DELETE" },
+                          );
+                          setSellerCoupons((prev) =>
+                            prev.filter((x) => x.id !== cpn.id),
+                          );
+                          toast(`Deleted coupon ${cpn.code}`);
+                        }}
+                        className="rounded-input border border-outline-variant px-2.5 py-1 text-xs font-medium text-variant hover:border-error hover:text-error"
+                      >
+                        Delete
+                      </button>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        navigator.clipboard?.writeText(cpn.code).catch(() => {});
-                        toast(`Copied ${cpn.code}`);
-                      }}
-                      className="rounded-input border border-outline-variant px-2.5 py-1 text-xs font-medium text-ink hover:border-primary"
-                    >
-                      Copy
-                    </button>
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        await apiFetch(
-                          `/api/seller/coupons?id=${encodeURIComponent(cpn.id)}`,
-                          { method: "DELETE" },
-                        );
-                        setSellerCoupons((prev) =>
-                          prev.filter((x) => x.id !== cpn.id),
-                        );
-                        toast(`Deleted coupon ${cpn.code}`);
-                      }}
-                      className="rounded-input border border-outline-variant px-2.5 py-1 text-xs font-medium text-variant hover:border-error hover:text-error"
-                    >
-                      Delete
-                    </button>
-                  </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
           )}
         </section>

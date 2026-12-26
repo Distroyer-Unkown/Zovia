@@ -7,6 +7,7 @@ import { motion } from "framer-motion";
 import type { Product } from "@/types";
 import { apiFetch, emitZoviaSync } from "@/lib/api";
 import { useCompare } from "@/lib/compare";
+import { useQuickView } from "@/lib/quickview";
 import { cn } from "@/lib/cn";
 import { EASE_SURFACE, DUR, usePrefersReducedMotion } from "@/lib/motion";
 import { Price } from "./Price";
@@ -44,6 +45,7 @@ export function ProductCard({
 }: ProductCardProps) {
   const { toast } = useToast();
   const { isCompared, toggleCompare } = useCompare();
+  const { openQuickView } = useQuickView();
   const reduced = usePrefersReducedMotion();
   const [loaded, setLoaded] = useState(false);
   const [wishlisted, setWishlisted] = useState(initialWishlisted);
@@ -98,6 +100,17 @@ export function ProductCard({
             )}
           >
             {compared ? "✓ Comparing" : "+ Compare"}
+          </button>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              openQuickView(product);
+            }}
+            className="absolute bottom-2.5 right-2.5 rounded-full bg-surface/85 px-2.5 py-1 text-[11px] font-semibold text-ink opacity-90 backdrop-blur-md transition-all hover:bg-surface sm:opacity-0 sm:group-hover:opacity-100"
+          >
+            Quick View
           </button>
           {showWishlist && (
             <button
