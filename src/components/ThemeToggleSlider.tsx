@@ -15,7 +15,6 @@ function applyTheme(mode: ThemeMode) {
 export function ThemeToggleSlider({ className }: { className?: string }) {
   const [theme, setTheme] = useState<ThemeMode>("light");
   const [sliding, setSliding] = useState(false);
-  const [eclipse, setEclipse] = useState(false);
   const timerRef = useRef<number[]>([]);
 
   useEffect(() => {
@@ -38,7 +37,6 @@ export function ThemeToggleSlider({ className }: { className?: string }) {
 
     const next: ThemeMode = theme === "light" ? "dark" : "light";
     setSliding(true);
-    setEclipse(true);
     setTheme(next);
     applyTheme(next);
 
@@ -49,7 +47,6 @@ export function ThemeToggleSlider({ className }: { className?: string }) {
     }
 
     timerRef.current.push(
-      window.setTimeout(() => setEclipse(false), 260),
       window.setTimeout(() => setSliding(false), 520),
     );
   }
@@ -120,13 +117,11 @@ export function ThemeToggleSlider({ className }: { className?: string }) {
         {/* Top glass highlight */}
         <span className="pointer-events-none absolute inset-x-1.5 top-0.5 h-2 rounded-full bg-gradient-to-b from-white/75 to-transparent" />
 
-        {/* Icon inside glass thumb: Sun (light), Eclipse ring (mid-slide), Moon (dark) */}
-        {eclipse ? (
-          <span className="h-3.5 w-3.5 rounded-full bg-[#0c1116] ring-2 ring-amber-200/90 shadow-[0_0_10px_rgba(253,230,138,0.85)] transition-all duration-150" />
-        ) : isDark ? (
+        {/* Icon inside glass thumb: Sun (light) or Moon (dark) */}
+        {isDark ? (
           <svg
             viewBox="0 0 24 24"
-            className="h-3.5 w-3.5 text-white drop-shadow-[0_1px_3px_rgba(255,255,255,0.4)]"
+            className="h-3.5 w-3.5 text-white drop-shadow-[0_1px_3px_rgba(255,255,255,0.4)] transition-transform duration-300"
             fill="currentColor"
           >
             <path d="M20.354 15.354A9 9 0 0 1 8.646 3.646 9.003 9.003 0 0 0 12 21a9.003 9.003 0 0 0 8.354-5.646Z" />
@@ -134,7 +129,7 @@ export function ThemeToggleSlider({ className }: { className?: string }) {
         ) : (
           <svg
             viewBox="0 0 24 24"
-            className="h-3.5 w-3.5 text-[#18212b]"
+            className="h-3.5 w-3.5 text-[#18212b] transition-transform duration-300"
             fill="none"
             stroke="currentColor"
             strokeWidth="2.2"

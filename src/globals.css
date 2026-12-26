@@ -74,47 +74,56 @@ body {
 }
 
 /* ------------------------------------------------------------------ *
- * Dark Theme (GetLayers-inspired Obsidian & Teal-Glass palette)
- * Automatically themes every page built on Zovia @theme tokens.
+ * Dark Theme (from Stitch project 8140013989017715539)
+ * Scoped strictly to html[data-theme="dark"] — light theme untouched.
  * ------------------------------------------------------------------ */
 html[data-theme="dark"] {
   color-scheme: dark;
-  --color-background: #090d11;
-  --color-surface: #11171e;
-  --color-primary: #1ab6cc;
-  --color-primary-container: #0f95a8;
-  --color-primary-tint: #0d2b33;
-  --color-on-primary-tint: #7ee8f7;
-  --color-ink: #eef3f7;
-  --color-variant: #9ba8b4;
-  --color-seafoam: #12242b;
-  --color-mist: #1b3a46;
+  --color-background: #151219;
+  --color-surface: #211e25;
+  --color-primary: #ded2f4;
+  --color-primary-container: #c2b6d7;
+  --color-primary-tint: #2b2438;
+  --color-on-primary-tint: #e8defa;
+  --color-ink: #e7e0ea;
+  --color-variant: #cac4cd;
+  --color-seafoam: #1d1a21;
+  --color-mist: #683654;
   --color-success: #4ade80;
-  --color-success-container: #0f2f1e;
+  --color-success-container: #14532d;
   --color-warning: #fbbf24;
-  --color-warning-container: #33240d;
-  --color-error: #f87171;
-  --color-error-container: #361518;
-  --color-outline: #4b5866;
-  --color-outline-variant: #232d37;
+  --color-warning-container: #78350f;
+  --color-error: #ffb4ab;
+  --color-error-container: #93000a;
+  --color-outline: #948f97;
+  --color-outline-variant: #49454d;
   --shadow-base: 0 4px 20px -4px rgba(0, 0, 0, 0.55);
   --shadow-lift: 0 12px 32px -6px rgba(0, 0, 0, 0.72);
 }
 
+html[data-theme="dark"] body {
+  background-color: #151219;
+  background-image:
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(222, 210, 244, 0.12), transparent),
+    radial-gradient(ellipse 60% 40% at 85% 15%, rgba(104, 54, 84, 0.16), transparent),
+    linear-gradient(180deg, #1d1a21 0%, #151219 45%, #100d14 100%);
+  background-attachment: fixed;
+}
+
 html[data-theme="dark"] .bg-ink {
-  background-color: #050709 !important;
+  background-color: #100d14 !important;
 }
 
 html[data-theme="dark"] .bg-ink\/85 {
-  background-color: rgba(5, 7, 9, 0.85) !important;
+  background-color: rgba(16, 13, 20, 0.85) !important;
 }
 
 html[data-theme="dark"] .shimmer {
   background: linear-gradient(
     90deg,
-    rgba(17, 23, 30, 0) 0%,
-    rgba(255, 255, 255, 0.08) 50%,
-    rgba(17, 23, 30, 0) 100%
+    rgba(33, 30, 37, 0) 0%,
+    rgba(222, 210, 244, 0.08) 50%,
+    rgba(33, 30, 37, 0) 100%
   );
   background-size: 200px 100%;
 }
