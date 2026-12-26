@@ -27,6 +27,7 @@ export function Header() {
   const [cartCount, setCartCount] = useState<number | null>(null);
   const [wishlistCount, setWishlistCount] = useState<number | null>(null);
   const [userName, setUserName] = useState("Aarav");
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
 
   useEffect(() => {
     try {
@@ -141,6 +142,8 @@ export function Header() {
           <button
             type="button"
             aria-label="Open search"
+            aria-expanded={mobileSearchOpen}
+            onClick={() => setMobileSearchOpen((prev) => !prev)}
             className="flex h-10 w-10 items-center justify-center rounded-full text-ink hover:bg-seafoam/60 md:hidden"
           >
             <SearchIcon />
@@ -183,6 +186,20 @@ export function Header() {
           </Link>
         </div>
       </div>
+
+      {/* ---- Mobile expandable search ---- */}
+      {mobileSearchOpen && (
+        <div className="border-t border-outline-variant/60 bg-surface px-4 py-2.5 md:hidden">
+          <SearchBar
+            onSearch={(q) => {
+              setMobileSearchOpen(false);
+              router.push(
+                q ? `/products?q=${encodeURIComponent(q)}` : "/products",
+              );
+            }}
+          />
+        </div>
+      )}
 
       {/* ---- Nav tabs ---- */}
       <nav

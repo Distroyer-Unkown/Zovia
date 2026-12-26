@@ -2,10 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { HERO_SLIDES } from "@/lib/data";
 import { cn } from "@/lib/cn";
 import { EASE_SURFACE, DUR, usePrefersReducedMotion } from "@/lib/motion";
+import { FloatingHeroLayers } from "./MotionGraphics";
 import { useToast } from "./Toast";
 import {
   ChevronLeft,
@@ -28,6 +30,7 @@ const CODE_ICONS = { offer: Offer, shipping: Shipping } as const;
  * sits below on a light surface.
  */
 export function Hero() {
+  const router = useRouter();
   const { toast } = useToast();
   const reduced = usePrefersReducedMotion();
   const [index, setIndex] = useState(0);
@@ -80,81 +83,98 @@ export function Hero() {
               }}
               className="absolute inset-0"
             >
-              <Image
-                src={slide.image}
-                alt={slide.imageAlt}
-                fill
-                sizes="100vw"
-                className="object-cover"
-                placeholder="blur"
-                blurDataURL={BLUR}
-              />
+              <motion.div
+                initial={reduced ? undefined : { scale: 1.05 }}
+                animate={reduced ? undefined : { scale: 1 }}
+                transition={{ duration: 6, ease: "easeOut" }}
+                className="absolute inset-0"
+              >
+                <Image
+                  src={slide.image}
+                  alt={slide.imageAlt}
+                  fill
+                  sizes="100vw"
+                  className="object-cover"
+                  placeholder="blur"
+                  blurDataURL={BLUR}
+                />
+              </motion.div>
               {/* Dark gradient scrim */}
               <div
                 aria-hidden
-                className="absolute inset-0 bg-gradient-to-t from-ink/95 via-ink/80 to-ink/65 lg:bg-gradient-to-r lg:from-ink/90 lg:via-ink/75 lg:to-ink/25"
+                className="absolute inset-0 bg-gradient-to-t from-ink/95 via-ink/80 to-ink/65 lg:bg-gradient-to-r lg:from-ink/92 lg:via-ink/78 lg:to-ink/35"
               />
 
               {/* Content */}
-              <div className="absolute inset-0 flex flex-col justify-center gap-5 p-6 sm:p-8 lg:p-12 lg:py-16">
-                <button
-                  type="button"
-                  onClick={copyCode}
-                  className={cn(
-                    "inline-flex w-fit items-center gap-1.5 rounded-sm px-2.5 py-1 font-mono text-[11px] tracking-[0.18em] transition-colors",
-                    slide.codeTone === "primary"
-                      ? "bg-primary text-surface hover:bg-primary-container"
-                      : "bg-success-container text-success hover:opacity-90",
-                  )}
-                >
-                  <CodeIcon className="h-4 w-4" />
-                  CODE: {slide.code}
-                </button>
-
-                <div className="flex max-w-xl flex-col gap-4">
-                  <motion.h1
-                    key={slide.id}
-                    initial={
-                      reduced
-                        ? { opacity: 0 }
-                        : { opacity: 0, x: 24 * dirRef.current }
-                    }
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{
-                      duration: reduced ? DUR.state : DUR.surface,
-                      ease: EASE_SURFACE,
-                    }}
-                    className="font-display text-4xl leading-[1.05] text-surface sm:text-5xl lg:text-[3.2rem]"
-                  >
-                    {slide.headlineLead}
-                    <em className="italic underline decoration-mist underline-offset-4">
-                      {slide.headlineEm}
-                    </em>
-                    {slide.headlineTail}
-                  </motion.h1>
-                  <p className="max-w-prose text-base leading-relaxed text-surface/90">
-                    {slide.copy}
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-3 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => toast("Opening trending deals")}
-                    className="inline-flex items-center justify-center gap-2 rounded-input bg-primary px-5 py-2.5 text-sm font-semibold text-surface shadow-base transition-colors hover:bg-primary-container"
-                  >
-                    <span>{slide.cta}</span>
-                    <ArrowRight className="h-4 w-4" />
-                  </button>
+              <div className="absolute inset-0 flex items-center justify-between gap-8 p-6 sm:p-8 lg:p-12 lg:py-16">
+                <div className="flex flex-col justify-center gap-5">
                   <button
                     type="button"
                     onClick={copyCode}
-                    className="inline-flex items-center gap-1.5 rounded-input bg-surface/95 px-4 py-2.5 text-sm font-medium text-ink transition-colors hover:bg-surface"
+                    className={cn(
+                      "inline-flex w-fit items-center gap-1.5 rounded-sm px-2.5 py-1 font-mono text-[11px] tracking-[0.18em] transition-colors",
+                      slide.codeTone === "primary"
+                        ? "bg-primary text-surface hover:bg-primary-container"
+                        : "bg-success-container text-success hover:opacity-90",
+                    )}
                   >
-                    <Offer className="h-4 w-4 text-primary" />
-                    View coupons (2)
+                    <CodeIcon className="h-4 w-4" />
+                    CODE: {slide.code}
                   </button>
+
+                  <div className="flex max-w-xl flex-col gap-4">
+                    <motion.h1
+                      key={slide.id}
+                      initial={
+                        reduced
+                          ? { opacity: 0 }
+                          : { opacity: 0, x: 24 * dirRef.current }
+                      }
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{
+                        duration: reduced ? DUR.state : DUR.surface,
+                        ease: EASE_SURFACE,
+                      }}
+                      className="font-display text-4xl leading-[1.05] text-surface sm:text-5xl lg:text-[3.2rem]"
+                    >
+                      {slide.headlineLead}
+                      <em className="italic underline decoration-mist underline-offset-4">
+                        {slide.headlineEm}
+                      </em>
+                      {slide.headlineTail}
+                    </motion.h1>
+                    <p className="max-w-prose text-base leading-relaxed text-surface/90">
+                      {slide.copy}
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-3 pt-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        router.push(
+                          slide.id === "plate-02"
+                            ? "/products?category=Home+%26+Living"
+                            : "/products",
+                        )
+                      }
+                      className="inline-flex items-center justify-center gap-2 rounded-input bg-primary px-5 py-2.5 text-sm font-semibold text-surface shadow-base transition-all hover:-translate-y-0.5 hover:bg-primary-container active:translate-y-0"
+                    >
+                      <span>{slide.cta}</span>
+                      <ArrowRight className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={copyCode}
+                      className="inline-flex items-center gap-1.5 rounded-input bg-surface/95 px-4 py-2.5 text-sm font-medium text-ink transition-colors hover:bg-surface"
+                    >
+                      <Offer className="h-4 w-4 text-primary" />
+                      View coupons (2)
+                    </button>
+                  </div>
                 </div>
+
+                <FloatingHeroLayers />
               </div>
             </motion.div>
           </AnimatePresence>

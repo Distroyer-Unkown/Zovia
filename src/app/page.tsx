@@ -2,6 +2,7 @@ import { Header } from "@/components/Header";
 import { Hero } from "@/components/Hero";
 import { Footer } from "@/components/Footer";
 import { PerksDrawer } from "@/components/PerksDrawer";
+import { StudioMarquee } from "@/components/MotionGraphics";
 import { CuratedPicks } from "@/sections/CuratedPicks";
 import { Spotlights } from "@/sections/Spotlights";
 import { CatalogueIndex } from "@/sections/CatalogueIndex";
@@ -16,6 +17,7 @@ export default function HomePage() {
       >
         <CatalogueIndex />
         <Hero />
+        <StudioMarquee />
         <CuratedPicks />
         <Spotlights />
       </main>

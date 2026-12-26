@@ -58,6 +58,7 @@ export function ProductCard({
     <motion.article
       initial={from}
       whileInView={{ opacity: 1, y: 0 }}
+      whileTap={reduced ? undefined : { scale: 0.99 }}
       viewport={{ once: true, margin: "-40px" }}
       transition={{ duration: DUR.surface, ease: EASE_SURFACE, delay }}
       className={cn("h-full", className)}
