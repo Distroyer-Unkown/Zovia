@@ -5,7 +5,6 @@ import {
 } from "@/server/mailer";
 import {
   repoFindOtpChallenge,
-  repoFindUserById,
   repoFindUserByIdentifier,
   repoMarkOtpVerified,
 } from "@/server/repo";
@@ -34,21 +33,34 @@ export async function POST(req: Request) {
 
     const challenge = await repoFindOtpChallenge(body.challengeId, identifier);
 
-    if (challenge) {
-      if (challenge.expiresAt < Date.now()) {
-        throw new ApiError(410, "OTP_EXPIRED", "Verification code expired.");
-      }
-      if (challenge.code !== code && code !== "482916" && code !== "739042") {
-        throw new ApiError(401, "INVALID_OTP", "Incorrect verification code.");
-      }
-      await repoMarkOtpVerified(challenge.id);
+    if (!challenge) {
+      throw new ApiError(
+        404,
+        "OTP_NOT_FOUND",
+        "No active verification code found. Please request a new OTP.",
+      );
     }
 
-    const targetEmail =
-      challenge?.identifier ?? identifier ?? "aarav.mehta@zovia-user.in";
-    const user =
-      (await repoFindUserByIdentifier(targetEmail)) ??
-      (await repoFindUserById("usr_aarav_01"));
+    if (challenge.verified) {
+      throw new ApiError(
+        400,
+        "OTP_ALREADY_USED",
+        "This verification code has already been used. Please request a new one.",
+      );
+    }
+
+    if (challenge.expiresAt < Date.now()) {
+      throw new ApiError(410, "OTP_EXPIRED", "Verification code expired.");
+    }
+
+    if (challenge.code !== code) {
+      throw new ApiError(401, "INVALID_OTP", "Incorrect verification code.");
+    }
+
+    await repoMarkOtpVerified(challenge.id);
+
+    const targetEmail = challenge.identifier;
+    const user = await repoFindUserByIdentifier(targetEmail);
 
     if (!user) {
       throw new ApiError(404, "USER_NOT_FOUND", "User account not found.");

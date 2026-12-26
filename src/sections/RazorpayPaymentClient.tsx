@@ -27,6 +27,11 @@ const BANKS = [
 
 const PAYABLE_INR = 18312;
 
+const SELLER_PLANS: Record<string, { name: string; priceInr: number }> = {
+  pro: { name: "Growth Pro (Monthly)", priceInr: 1499 },
+  enterprise: { name: "Global Enterprise (Monthly)", priceInr: 4999 },
+};
+
 function QrCodeGraphic() {
   return (
     <svg
@@ -57,8 +62,19 @@ export function RazorpayPaymentClient() {
   const { formatPrice } = useCurrency();
 
   const orderIdParam = searchParams.get("orderId");
-  const [orderId, setOrderId] = useState(orderIdParam ?? "ZOV-2026-84912");
-  const [payableInr, setPayableInr] = useState(PAYABLE_INR);
+  const paymentType = searchParams.get("type");
+  const sellerPlanId = searchParams.get("planId");
+  const sellerPlan =
+    paymentType === "seller_plan" && sellerPlanId
+      ? SELLER_PLANS[sellerPlanId] ?? null
+      : null;
+
+  const [orderId, setOrderId] = useState(
+    sellerPlan ? `PLAN-${sellerPlanId?.toUpperCase()}` : (orderIdParam ?? "ZOV-2026-84912"),
+  );
+  const [payableInr, setPayableInr] = useState(
+    sellerPlan ? sellerPlan.priceInr : PAYABLE_INR,
+  );
   const [razorpayOrderId, setRazorpayOrderId] = useState<string | null>(null);
   const [razorpayKeyId, setRazorpayKeyId] = useState<string | null>(null);
   const [method, setMethod] = useState<PayMethod>("upi");
@@ -69,6 +85,11 @@ export function RazorpayPaymentClient() {
   const [paying, setPaying] = useState(false);
 
   useEffect(() => {
+    if (sellerPlan) {
+      setOrderId(`PLAN-${sellerPlanId?.toUpperCase()}`);
+      setPayableInr(sellerPlan.priceInr);
+      return;
+    }
     if (!orderIdParam) return;
     apiFetch<{
       order: { id: string; totalInr: number; razorpayOrderId?: string };
@@ -99,11 +120,11 @@ export function RazorpayPaymentClient() {
       <header className="border-b border-outline-variant bg-surface">
         <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4">
           <Link
-            href="/checkout"
+            href={sellerPlan ? "/sell" : "/checkout"}
             className="inline-flex items-center gap-1.5 text-sm font-medium text-ink transition-colors hover:text-primary"
           >
             <ArrowLeft className="h-4.5 w-4.5" />
-            <span>Back to checkout</span>
+            <span>{sellerPlan ? "Back to seller plans" : "Back to checkout"}</span>
           </Link>
           <div className="flex items-center gap-2.5">
             <span className="rounded-input bg-primary-tint px-2.5 py-1 text-xs font-semibold text-on-primary-tint">
@@ -130,10 +151,10 @@ export function RazorpayPaymentClient() {
                 </div>
                 <div>
                   <p className="text-sm font-semibold text-white">
-                    Zovia Marketplace
+                    {sellerPlan ? sellerPlan.name : "Zovia Marketplace"}
                   </p>
                   <p className="font-mono text-xs text-white/70">
-                    Order #{orderId}
+                    {sellerPlan ? `Seller Subscription · #${orderId}` : `Order #${orderId}`}
                   </p>
                 </div>
               </div>
@@ -350,6 +371,20 @@ export function RazorpayPaymentClient() {
                     razorpayPaymentId: string;
                     razorpaySignature: string;
                   }) {
+                    if (sellerPlan && sellerPlanId) {
+                      await apiFetch("/api/seller/subscription", {
+                        method: "POST",
+                        body: JSON.stringify({
+                          planId: sellerPlanId,
+                          method,
+                          ...extra,
+                        }),
+                      });
+                      emitZoviaSync();
+                      toast(`${sellerPlan.name} activated via Razorpay!`);
+                      router.push("/sell/dashboard");
+                      return;
+                    }
                     const res = await apiFetch<{ order: { id: string } }>(
                       "/api/payments/razorpay/verify",
                       {

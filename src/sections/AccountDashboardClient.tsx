@@ -13,22 +13,31 @@ import { Card, Heart, Shield, Shipping } from "@/components/icons";
 
 type AccountTab = "orders" | "profile" | "wishlist" | "security" | "payments";
 
-const WISHLIST_ITEMS = [
-  {
-    id: "cat-7",
-    title: "Chrono Steel Hybrid Watch",
-    priceInr: 18900,
-    image: "/images/product-watch.svg",
-    imageAlt: "Chrono Steel Hybrid Watch",
-  },
-  {
-    id: "cat-2",
-    title: "Auralis Smart Desk Speaker",
-    priceInr: 7899,
-    image: "/images/spotlight-watch.svg",
-    imageAlt: "Auralis Smart Desk Speaker",
-  },
-];
+interface WishlistItem {
+  id: string;
+  title: string;
+  priceInr: number;
+  image: string;
+  imageAlt: string;
+}
+
+interface AddressItem {
+  id: string;
+  label: string;
+  street: string;
+  city: string;
+  postalCode: string;
+  country: string;
+  phone: string;
+  isDefault: boolean;
+}
+
+interface LatestOrder {
+  id: string;
+  status: string;
+  summary: string;
+  totalInr: number;
+}
 
 function isValidTab(t: string | null): t is AccountTab {
   return (
@@ -51,33 +60,12 @@ export function AccountDashboardClient() {
     isValidTab(tabParam) ? tabParam : "orders",
   );
   const [profile, setProfile] = useState({
-    name: "Aarav Mehta",
-    email: "aarav.mehta@zovia-user.in",
+    name: "Loading…",
+    email: "",
   });
-  const [wishlistItems, setWishlistItems] = useState(WISHLIST_ITEMS);
+  const [wishlistItems, setWishlistItems] = useState<WishlistItem[]>([]);
   const [movingWishlistId, setMovingWishlistId] = useState<string | null>(null);
-  const [addresses, setAddresses] = useState([
-    {
-      id: "home",
-      label: "Aarav Mehta (Home)",
-      street: "402 Indiranagar 100ft Rd",
-      city: "Bengaluru",
-      postalCode: "560038",
-      country: "India",
-      phone: "+91 98450 11223",
-      isDefault: true,
-    },
-    {
-      id: "studio",
-      label: "Aarav Mehta (London Studio)",
-      street: "24 Clerkenwell Green",
-      city: "London",
-      postalCode: "EC1R 0NA",
-      country: "UK",
-      phone: "+44 20 7946 0921",
-      isDefault: false,
-    },
-  ]);
+  const [addresses, setAddresses] = useState<AddressItem[]>([]);
   const [showAddAddr, setShowAddAddr] = useState(false);
   const [addrLabel, setAddrLabel] = useState("");
   const [addrStreet, setAddrStreet] = useState("");
@@ -85,12 +73,7 @@ export function AccountDashboardClient() {
   const [addrPostal, setAddrPostal] = useState("");
   const [addrCountry, setAddrCountry] = useState("India");
   const [addrPhone, setAddrPhone] = useState("");
-  const [latestOrder, setLatestOrder] = useState({
-    id: "ZOV-2026-84912",
-    status: "In Transit",
-    summary: "SoundCraft ANC Studio Headphones + 2 more",
-    totalInr: 18312,
-  });
+  const [latestOrder, setLatestOrder] = useState<LatestOrder | null>(null);
 
   useEffect(() => {
     if (isValidTab(tabParam)) {
@@ -135,6 +118,8 @@ export function AccountDashboardClient() {
                 : first.items[0]?.title ?? "Zovia Order",
             totalInr: first.totalInr,
           });
+        } else {
+          setLatestOrder(null);
         }
       })
       .catch(() => {});
@@ -145,13 +130,18 @@ export function AccountDashboardClient() {
       .then((res) => {
         if (res.user) {
           setProfile({ name: res.user.name, email: res.user.email });
+        } else {
+          setProfile({
+            name: "Guest",
+            email: "Not signed in",
+          });
         }
       })
       .catch(() => {});
 
-    apiFetch<{ addresses: typeof addresses }>("/api/addresses")
+    apiFetch<{ addresses: AddressItem[] }>("/api/addresses")
       .then((res) => {
-        if (Array.isArray(res.addresses) && res.addresses.length > 0) {
+        if (Array.isArray(res.addresses)) {
           setAddresses(res.addresses);
         }
       })
@@ -276,53 +266,67 @@ export function AccountDashboardClient() {
         {tab === "orders" && (
           <section className="flex flex-col gap-4 rounded-card border border-outline-variant bg-surface p-6 shadow-base">
             <h2 className="font-display text-2xl text-ink">Your Orders</h2>
-            <article className="flex flex-col justify-between gap-4 rounded-card border border-outline-variant p-4 sm:flex-row sm:items-center">
-              <div className="flex items-center gap-4">
-                <Link
-                  href="/products/cat-1"
-                  className="relative h-16 w-16 shrink-0 overflow-hidden rounded-input bg-seafoam/40"
-                >
-                  <Image
-                    src="/images/product-headphones.svg"
-                    alt="SoundCraft ANC Studio Headphones"
-                    fill
-                    sizes="64px"
-                    className="object-cover"
-                  />
-                </Link>
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-xs text-variant">
-                      #{latestOrder.id}
-                    </span>
-                    <span className="rounded-pill bg-primary-tint px-2 py-0.5 text-[11px] font-semibold capitalize text-primary">
-                      {latestOrder.status}
-                    </span>
+            {latestOrder ? (
+              <article className="flex flex-col justify-between gap-4 rounded-card border border-outline-variant p-4 sm:flex-row sm:items-center">
+                <div className="flex items-center gap-4">
+                  <Link
+                    href="/products/cat-1"
+                    className="relative h-16 w-16 shrink-0 overflow-hidden rounded-input bg-seafoam/40"
+                  >
+                    <Image
+                      src="/images/product-headphones.svg"
+                      alt="SoundCraft ANC Studio Headphones"
+                      fill
+                      sizes="64px"
+                      className="object-cover"
+                    />
+                  </Link>
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono text-xs text-variant">
+                        #{latestOrder.id}
+                      </span>
+                      <span className="rounded-pill bg-primary-tint px-2 py-0.5 text-[11px] font-semibold capitalize text-primary">
+                        {latestOrder.status}
+                      </span>
+                    </div>
+                    <p className="mt-0.5 text-sm font-semibold text-ink">
+                      {latestOrder.summary}
+                    </p>
+                    <p className="text-xs tabular-nums text-variant">
+                      {formatPrice(latestOrder.totalInr)}
+                    </p>
                   </div>
-                  <p className="mt-0.5 text-sm font-semibold text-ink">
-                    {latestOrder.summary}
-                  </p>
-                  <p className="text-xs tabular-nums text-variant">
-                    Placed Dec 24, 2026 · {formatPrice(latestOrder.totalInr)}
-                  </p>
                 </div>
-              </div>
 
-              <div className="flex items-center gap-2.5">
+                <div className="flex items-center gap-2.5">
+                  <Link
+                    href={`/orders/confirmation?orderId=${encodeURIComponent(latestOrder.id)}`}
+                    className="rounded-input bg-primary px-3.5 py-2 text-xs font-semibold text-surface transition-colors hover:bg-primary-container"
+                  >
+                    Track order
+                  </Link>
+                  <Link
+                    href="/orders/return"
+                    className="rounded-input border border-outline-variant px-3.5 py-2 text-xs font-semibold text-ink transition-colors hover:border-primary"
+                  >
+                    Return
+                  </Link>
+                </div>
+              </article>
+            ) : (
+              <div className="flex flex-col items-start gap-3 rounded-card border border-dashed border-outline-variant p-6">
+                <p className="text-sm text-variant">
+                  You haven&apos;t placed any orders yet.
+                </p>
                 <Link
-                  href={`/orders/confirmation?orderId=${encodeURIComponent(latestOrder.id)}`}
-                  className="rounded-input bg-primary px-3.5 py-2 text-xs font-semibold text-surface transition-colors hover:bg-primary-container"
+                  href="/products"
+                  className="rounded-input bg-primary px-4 py-2 text-xs font-semibold text-surface transition-colors hover:bg-primary-container"
                 >
-                  Track order
-                </Link>
-                <Link
-                  href="/orders/return"
-                  className="rounded-input border border-outline-variant px-3.5 py-2 text-xs font-semibold text-ink transition-colors hover:border-primary"
-                >
-                  Return
+                  Browse global catalog
                 </Link>
               </div>
-            </article>
+            )}
           </section>
         )}
 
@@ -407,6 +411,11 @@ export function AccountDashboardClient() {
             )}
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              {addresses.length === 0 && (
+                <p className="text-sm text-variant md:col-span-2">
+                  No saved addresses yet. Click &ldquo;+ Add new address&rdquo; to save a delivery address.
+                </p>
+              )}
               {addresses.map((addr) => (
                 <div
                   key={addr.id}

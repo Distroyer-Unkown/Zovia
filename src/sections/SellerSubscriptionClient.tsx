@@ -178,6 +178,13 @@ export function SellerSubscriptionClient() {
               <button
                 type="button"
                 onClick={async () => {
+                  if (plan.priceInr > 0) {
+                    toast(`Proceeding to Razorpay for ${plan.name} plan`);
+                    router.push(
+                      `/payment?type=seller_plan&planId=${encodeURIComponent(plan.id)}`,
+                    );
+                    return;
+                  }
                   try {
                     await apiFetch("/api/seller/subscription", {
                       method: "POST",

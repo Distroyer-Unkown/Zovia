@@ -191,10 +191,13 @@ export async function repoUpdateUserPassword(
     if (user) user.passwordHash = passwordHash;
     return;
   }
-  await sb
+  const { error } = await sb
     .from("zovia_users")
     .update({ password_hash: passwordHash })
     .eq("id", userId);
+  if (error) {
+    throw new Error(`Could not update password: ${error.message}`);
+  }
 }
 
 export async function repoEnableUser2FA(userId: string): Promise<void> {
@@ -204,10 +207,13 @@ export async function repoEnableUser2FA(userId: string): Promise<void> {
     if (user) user.twoFactorEnabled = true;
     return;
   }
-  await sb
+  const { error } = await sb
     .from("zovia_users")
     .update({ two_factor_enabled: true })
     .eq("id", userId);
+  if (error) {
+    throw new Error(`Could not enable 2FA: ${error.message}`);
+  }
 }
 
 export async function repoSaveOtpChallenge(c: OtpChallenge): Promise<void> {
@@ -216,7 +222,7 @@ export async function repoSaveOtpChallenge(c: OtpChallenge): Promise<void> {
     getStore().otpChallenges.push(c);
     return;
   }
-  await sb.from("zovia_otp_challenges").insert({
+  const { error } = await sb.from("zovia_otp_challenges").insert({
     id: c.id,
     identifier: c.identifier,
     code: c.code,
@@ -224,6 +230,9 @@ export async function repoSaveOtpChallenge(c: OtpChallenge): Promise<void> {
     expires_at: c.expiresAt,
     verified: c.verified,
   });
+  if (error) {
+    throw new Error(`Could not save OTP challenge: ${error.message}`);
+  }
 }
 
 export async function repoFindOtpChallenge(

@@ -1,6 +1,13 @@
 "use client";
 
-import { useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ClipboardEvent,
+  type FormEvent,
+  type KeyboardEvent,
+} from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { apiFetch, emitZoviaSync } from "@/lib/api";
@@ -8,6 +15,7 @@ import { cn } from "@/lib/cn";
 import { useToast } from "@/components/Toast";
 
 type AuthMode = "login" | "register" | "otp";
+type AccountType = "buyer" | "seller";
 
 const REGISTERED_EMAIL = "aarav.mehta@zovia-user.in";
 const REGISTERED_PHONE = "+91 98450 11223";
@@ -20,25 +28,42 @@ export function AuthClient() {
   const [challengeId, setChallengeId] = useState<string | undefined>(undefined);
 
   // Login state
-  const [loginIdentifier, setLoginIdentifier] = useState(REGISTERED_EMAIL);
-  const [loginPassword, setLoginPassword] = useState("ZoviaUser#2026");
+  const [loginIdentifier, setLoginIdentifier] = useState("");
+  const [loginPassword, setLoginPassword] = useState("");
 
-  // Register state
-  const [fullName, setFullName] = useState("Aarav Mehta");
-  const [regEmail, setRegEmail] = useState(REGISTERED_EMAIL);
-  const [regPhone, setRegPhone] = useState(REGISTERED_PHONE);
-  const [regPassword, setRegPassword] = useState("ZoviaSecure#2026");
+  // Register state (clean empty inputs so new users can register immediately)
+  const [accountType, setAccountType] = useState<AccountType>("buyer");
+  const [fullName, setFullName] = useState("");
+  const [regEmail, setRegEmail] = useState("");
+  const [regPhone, setRegPhone] = useState("");
+  const [regPassword, setRegPassword] = useState("");
 
   // OTP state
   const [otp, setOtp] = useState<string[]>(["", "", "", "", "", ""]);
   const [sandboxOtpHint, setSandboxOtpHint] = useState<string | null>(null);
+  const [otpSecondsLeft, setOtpSecondsLeft] = useState<number>(300);
   const [submitting, setSubmitting] = useState(false);
+  const [resending, setResending] = useState(false);
   const otpRefs = useRef<Array<HTMLInputElement | null>>([]);
 
+  const normalizedEmail = regEmail.trim().toLowerCase();
+  const normalizedPhone = regPhone.replace(/\s+/g, "");
   const isDuplicateEmail =
-    regEmail.trim().toLowerCase() === REGISTERED_EMAIL;
-  const isDuplicatePhone = regPhone.trim() === REGISTERED_PHONE;
+    normalizedEmail.length > 0 && normalizedEmail === REGISTERED_EMAIL;
+  const isDuplicatePhone =
+    normalizedPhone.length > 0 &&
+    normalizedPhone === REGISTERED_PHONE.replace(/\s+/g, "");
   const hasDuplicate = isDuplicateEmail || isDuplicatePhone;
+
+  useEffect(() => {
+    if (mode !== "otp" || otpSecondsLeft <= 0) return;
+    const timer = window.setInterval(() => {
+      setOtpSecondsLeft((s) => (s > 0 ? s - 1 : 0));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [mode, otpSecondsLeft]);
+
+  const formattedCountdown = `${String(Math.floor(otpSecondsLeft / 60)).padStart(2, "0")}:${String(otpSecondsLeft % 60).padStart(2, "0")}`;
 
   async function handleRegisterSubmit(e: FormEvent) {
     e.preventDefault();
@@ -50,6 +75,7 @@ export function AuthClient() {
     try {
       const res = await apiFetch<{
         challengeId: string;
+        otpExpiresInSeconds?: number;
         emailDelivery: "sent" | "sandbox";
         smsDelivery: "sent" | "sandbox";
         devOtpPreview?: string;
@@ -60,9 +86,11 @@ export function AuthClient() {
           email: regEmail,
           phone: regPhone,
           password: regPassword,
+          accountType,
         }),
       });
       setChallengeId(res.challengeId);
+      setOtpSecondsLeft(res.otpExpiresInSeconds ?? 300);
       if (res.devOtpPreview) {
         setSandboxOtpHint(res.devOtpPreview);
         setOtp(res.devOtpPreview.split(""));
@@ -80,6 +108,42 @@ export function AuthClient() {
     }
   }
 
+  async function handleResendOtp() {
+    if (!regEmail.trim()) {
+      toast("Register with your email first to receive an OTP.");
+      return;
+    }
+    setResending(true);
+    try {
+      const res = await apiFetch<{
+        challengeId: string;
+        otpExpiresInSeconds?: number;
+        devOtpPreview?: string;
+      }>("/api/auth/resend-otp", {
+        method: "POST",
+        body: JSON.stringify({
+          identifier: regEmail.trim(),
+          purpose: "register",
+        }),
+      });
+      setChallengeId(res.challengeId);
+      setOtpSecondsLeft(res.otpExpiresInSeconds ?? 300);
+      if (res.devOtpPreview) {
+        setSandboxOtpHint(res.devOtpPreview);
+        setOtp(res.devOtpPreview.split(""));
+        toast(`New sandbox OTP: ${res.devOtpPreview}`);
+      } else {
+        setSandboxOtpHint(null);
+        setOtp(["", "", "", "", "", ""]);
+        toast(`New 6-digit OTP sent to ${regEmail}`);
+      }
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Could not resend OTP.");
+    } finally {
+      setResending(false);
+    }
+  }
+
   function handleOtpChange(index: number, value: string) {
     const digit = value.replace(/\D/g, "").slice(-1);
     const next = [...otp];
@@ -87,6 +151,18 @@ export function AuthClient() {
     setOtp(next);
     if (digit && index < 5) {
       otpRefs.current[index + 1]?.focus();
+    }
+  }
+
+  function handleOtpPaste(e: ClipboardEvent<HTMLInputElement>) {
+    const pasted = e.clipboardData
+      .getData("text")
+      .replace(/\D/g, "")
+      .slice(0, 6);
+    if (pasted.length === 6) {
+      e.preventDefault();
+      setOtp(pasted.split(""));
+      otpRefs.current[5]?.focus();
     }
   }
 
@@ -170,6 +246,7 @@ export function AuthClient() {
             <form
               onSubmit={async (e) => {
                 e.preventDefault();
+                setSubmitting(true);
                 try {
                   const res = await apiFetch<{
                     requiresTwoFactor: boolean;
@@ -202,6 +279,8 @@ export function AuthClient() {
                   toast(
                     err instanceof Error ? err.message : "Invalid credentials.",
                   );
+                } finally {
+                  setSubmitting(false);
                 }
               }}
               className="flex flex-col gap-4"
@@ -221,9 +300,11 @@ export function AuthClient() {
                 </span>
                 <input
                   type="text"
+                  required
                   value={loginIdentifier}
                   onChange={(e) => setLoginIdentifier(e.target.value)}
-                  className="rounded-input border border-outline-variant bg-surface px-3 py-2.5 text-sm text-ink focus:border-primary focus:outline-none"
+                  placeholder="you@example.com or +91 98450 11223"
+                  className="rounded-input border border-outline-variant bg-surface px-3 py-2.5 text-sm text-ink placeholder:text-variant/60 focus:border-primary focus:outline-none"
                 />
               </label>
 
@@ -241,18 +322,32 @@ export function AuthClient() {
                 </div>
                 <input
                   type="password"
+                  required
                   value={loginPassword}
                   onChange={(e) => setLoginPassword(e.target.value)}
-                  className="rounded-input border border-outline-variant bg-surface px-3 py-2.5 text-sm text-ink focus:border-primary focus:outline-none"
+                  placeholder="Enter your password"
+                  className="rounded-input border border-outline-variant bg-surface px-3 py-2.5 text-sm text-ink placeholder:text-variant/60 focus:border-primary focus:outline-none"
                 />
               </label>
 
               <button
                 type="submit"
-                className="w-full rounded-input bg-primary py-3 text-center text-sm font-semibold text-surface transition-colors hover:bg-primary-container"
+                disabled={submitting}
+                className="w-full rounded-input bg-primary py-3 text-center text-sm font-semibold text-surface transition-colors hover:bg-primary-container disabled:opacity-60"
               >
-                Sign in &amp; verify 2FA
+                {submitting ? "Signing in…" : "Sign in"}
               </button>
+
+              <div className="flex items-center justify-between border-t border-outline-variant pt-3 text-xs text-variant">
+                <span>New to Zovia?</span>
+                <button
+                  type="button"
+                  onClick={() => setMode("register")}
+                  className="font-semibold text-primary hover:underline"
+                >
+                  Create a new account →
+                </button>
+              </div>
             </form>
           )}
 
@@ -267,8 +362,53 @@ export function AuthClient() {
                   Create your Zovia account
                 </h1>
                 <p className="mt-0.5 text-xs text-variant">
-                  Shop globally in INR, USD, or GBP with buyer protection.
+                  Choose whether you are joining as a Buyer or Seller.
                 </p>
+              </div>
+
+              {/* Buyer vs Seller Selector */}
+              <div className="flex flex-col gap-1.5">
+                <span className="text-xs font-semibold text-ink">
+                  I am joining Zovia as a
+                </span>
+                <div className="grid grid-cols-2 gap-2.5">
+                  {(
+                    [
+                      {
+                        id: "buyer",
+                        title: "Buyer",
+                        desc: "Shop globally with buyer protection",
+                      },
+                      {
+                        id: "seller",
+                        title: "Seller",
+                        desc: "List products & pick a seller plan",
+                      },
+                    ] as const
+                  ).map((opt) => {
+                    const selected = accountType === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setAccountType(opt.id)}
+                        className={cn(
+                          "flex flex-col gap-0.5 rounded-input border p-3 text-left transition-colors",
+                          selected
+                            ? "border-primary bg-primary-tint/60 text-ink"
+                            : "border-outline-variant bg-surface text-variant hover:border-primary/50",
+                        )}
+                      >
+                        <span className="text-xs font-semibold text-ink">
+                          {opt.title}
+                        </span>
+                        <span className="text-[11px] leading-snug text-variant">
+                          {opt.desc}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
               {hasDuplicate && (
@@ -280,8 +420,7 @@ export function AuthClient() {
                     Account already exists
                   </strong>
                   <span>
-                    This email or mobile number (+91 98450 11223) is already
-                    registered.{" "}
+                    This email or mobile number is already registered.{" "}
                     <button
                       type="button"
                       onClick={() => setMode("login")}
@@ -307,9 +446,11 @@ export function AuthClient() {
                 </span>
                 <input
                   type="text"
+                  required
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  className="rounded-input border border-outline-variant bg-surface px-3 py-2.5 text-sm text-ink focus:border-primary focus:outline-none"
+                  placeholder="Priya Sharma"
+                  className="rounded-input border border-outline-variant bg-surface px-3 py-2.5 text-sm text-ink placeholder:text-variant/60 focus:border-primary focus:outline-none"
                 />
               </label>
 
@@ -319,11 +460,13 @@ export function AuthClient() {
                 </span>
                 <input
                   type="email"
+                  required
                   value={regEmail}
                   onChange={(e) => setRegEmail(e.target.value)}
+                  placeholder="you@example.com"
                   aria-invalid={isDuplicateEmail}
                   className={cn(
-                    "rounded-input border bg-surface px-3 py-2.5 text-sm text-ink focus:outline-none",
+                    "rounded-input border bg-surface px-3 py-2.5 text-sm text-ink placeholder:text-variant/60 focus:outline-none",
                     isDuplicateEmail
                       ? "border-error focus:border-error"
                       : "border-outline-variant focus:border-primary",
@@ -337,11 +480,13 @@ export function AuthClient() {
                 </span>
                 <input
                   type="tel"
+                  required
                   value={regPhone}
                   onChange={(e) => setRegPhone(e.target.value)}
+                  placeholder="+91 98765 43210"
                   aria-invalid={isDuplicatePhone}
                   className={cn(
-                    "rounded-input border bg-surface px-3 py-2.5 font-mono text-sm text-ink focus:outline-none",
+                    "rounded-input border bg-surface px-3 py-2.5 font-mono text-sm text-ink placeholder:text-variant/60 focus:outline-none",
                     isDuplicatePhone
                       ? "border-error focus:border-error"
                       : "border-outline-variant focus:border-primary",
@@ -358,7 +503,8 @@ export function AuthClient() {
                   required
                   value={regPassword}
                   onChange={(e) => setRegPassword(e.target.value)}
-                  className="rounded-input border border-outline-variant bg-surface px-3 py-2.5 text-sm text-ink focus:border-primary focus:outline-none"
+                  placeholder="Create a strong password"
+                  className="rounded-input border border-outline-variant bg-surface px-3 py-2.5 text-sm text-ink placeholder:text-variant/60 focus:border-primary focus:outline-none"
                 />
               </label>
 
@@ -367,7 +513,11 @@ export function AuthClient() {
                 disabled={submitting}
                 className="w-full rounded-input bg-primary py-3 text-sm font-semibold text-surface transition-colors hover:bg-primary-container disabled:opacity-60"
               >
-                {submitting ? "Sending OTP…" : "Send verification OTP"}
+                {submitting
+                  ? "Creating profile & sending OTP…"
+                  : accountType === "seller"
+                    ? "Send OTP & view seller plans"
+                    : "Send verification OTP"}
               </button>
             </form>
           )}
@@ -381,12 +531,13 @@ export function AuthClient() {
                 </h1>
                 <p className="mt-0.5 text-xs text-variant">
                   Enter the 6-digit code sent to{" "}
-                  <span className="font-mono">{regPhone}</span> and{" "}
-                  <span className="font-mono">{regEmail}</span>.
+                  <span className="font-mono">{regPhone || "your mobile"}</span>{" "}
+                  and{" "}
+                  <span className="font-mono">{regEmail || "your email"}</span>.
                 </p>
                 {sandboxOtpHint && (
                   <p className="mt-1.5 rounded-input bg-primary-tint px-2.5 py-1.5 font-mono text-[11px] text-on-primary-tint">
-                    Sandbox mode (no email/SMS key set) — OTP:{" "}
+                    Sandbox OTP (delivery fallback) —{" "}
                     <strong>{sandboxOtpHint}</strong>
                   </p>
                 )}
@@ -405,6 +556,7 @@ export function AuthClient() {
                     value={digit}
                     aria-label={`OTP digit ${idx + 1}`}
                     onChange={(e) => handleOtpChange(idx, e.target.value)}
+                    onPaste={handleOtpPaste}
                     onKeyDown={(e) => handleOtpKeyDown(idx, e)}
                     className="rounded-input border border-outline-variant bg-surface py-3 text-center font-mono text-lg font-semibold text-ink focus:border-primary focus:outline-none"
                   />
@@ -412,19 +564,26 @@ export function AuthClient() {
               </div>
 
               <div className="flex items-center justify-between text-xs text-variant">
-                <span className="tabular-nums">Expires in 01:42</span>
+                <span className="tabular-nums">
+                  {otpSecondsLeft > 0
+                    ? `Expires in ${formattedCountdown}`
+                    : "OTP expired — request a new code"}
+                </span>
                 <button
                   type="button"
-                  onClick={() => toast("New 6-digit OTP sent.")}
-                  className="font-semibold text-primary hover:underline"
+                  disabled={resending}
+                  onClick={handleResendOtp}
+                  className="font-semibold text-primary hover:underline disabled:opacity-60"
                 >
-                  Resend OTP
+                  {resending ? "Sending…" : "Resend OTP"}
                 </button>
               </div>
 
               <button
                 type="button"
+                disabled={submitting}
                 onClick={async () => {
+                  setSubmitting(true);
                   try {
                     const res = await apiFetch<{
                       user: { name: string };
@@ -442,19 +601,32 @@ export function AuthClient() {
                       // ignore
                     }
                     emitZoviaSync();
-                    toast(`Signed in as ${res.user.name}`);
-                    router.push("/account");
+                    if (accountType === "seller") {
+                      toast(
+                        `Welcome ${res.user.name}! Choose a seller plan to start selling.`,
+                      );
+                      router.push("/sell");
+                    } else {
+                      toast(`Signed in as ${res.user.name}`);
+                      router.push("/account");
+                    }
                   } catch (err) {
                     toast(
                       err instanceof Error
                         ? err.message
                         : "OTP verification failed.",
                     );
+                  } finally {
+                    setSubmitting(false);
                   }
                 }}
-                className="w-full rounded-input bg-primary py-3 text-center text-sm font-semibold text-surface transition-colors hover:bg-primary-container"
+                className="w-full rounded-input bg-primary py-3 text-center text-sm font-semibold text-surface transition-colors hover:bg-primary-container disabled:opacity-60"
               >
-                Verify &amp; continue
+                {submitting
+                  ? "Verifying…"
+                  : accountType === "seller"
+                    ? "Verify & choose seller plan"
+                    : "Verify & continue"}
               </button>
             </div>
           )}
