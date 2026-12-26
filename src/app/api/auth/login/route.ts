@@ -1,9 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { generateNumericOtp, verifyPassword } from "@/server/crypto";
 import { ApiError, handleApiError, ok, parseJsonBody } from "@/server/http";
-import { sendOtpEmail } from "@/server/mailer";
+import { sendLoginConfirmationEmail, sendOtpEmail } from "@/server/mailer";
 import { repoFindUserByIdentifier, repoSaveOtpChallenge } from "@/server/repo";
 import { attachSessionCookie } from "@/server/session";
+import { sendOtpSms } from "@/server/sms";
 import { toPublicUser } from "@/server/store";
 
 interface LoginBody {
@@ -46,22 +47,38 @@ export async function POST(req: Request) {
         expiresAt: Date.now() + 5 * 60 * 1000,
         verified: false,
       });
-      const emailDelivery = await sendOtpEmail({
-        to: user.email,
-        code: otpCode,
-        purpose: "login-2fa",
-      });
+      const [emailDelivery, smsDelivery] = await Promise.all([
+        sendOtpEmail({
+          to: user.email,
+          code: otpCode,
+          purpose: "login-2fa",
+        }),
+        sendOtpSms({
+          to: user.phone,
+          code: otpCode,
+        }),
+      ]);
 
       return ok({
         requiresTwoFactor: true,
         challengeId,
         emailDelivery,
+        smsDelivery,
+        ...(emailDelivery === "sandbox" && smsDelivery === "sandbox"
+          ? { devOtpPreview: otpCode }
+          : {}),
         user: toPublicUser(user),
       });
     }
 
+    const confirmationEmail = await sendLoginConfirmationEmail({
+      to: user.email,
+      name: user.name,
+    });
+
     const res = ok({
       requiresTwoFactor: false,
+      confirmationEmail,
       user: toPublicUser(user),
     });
     attachSessionCookie(res, user);

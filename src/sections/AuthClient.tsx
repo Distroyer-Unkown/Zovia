@@ -27,9 +27,12 @@ export function AuthClient() {
   const [fullName, setFullName] = useState("Aarav Mehta");
   const [regEmail, setRegEmail] = useState(REGISTERED_EMAIL);
   const [regPhone, setRegPhone] = useState(REGISTERED_PHONE);
+  const [regPassword, setRegPassword] = useState("ZoviaSecure#2026");
 
   // OTP state
-  const [otp, setOtp] = useState<string[]>(["4", "8", "2", "9", "1", "6"]);
+  const [otp, setOtp] = useState<string[]>(["", "", "", "", "", ""]);
+  const [sandboxOtpHint, setSandboxOtpHint] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
   const otpRefs = useRef<Array<HTMLInputElement | null>>([]);
 
   const isDuplicateEmail =
@@ -43,20 +46,37 @@ export function AuthClient() {
       toast("Account already exists — sign in or reset your password.");
       return;
     }
+    setSubmitting(true);
     try {
-      const res = await apiFetch<{ challengeId: string }>("/api/auth/register", {
+      const res = await apiFetch<{
+        challengeId: string;
+        emailDelivery: "sent" | "sandbox";
+        smsDelivery: "sent" | "sandbox";
+        devOtpPreview?: string;
+      }>("/api/auth/register", {
         method: "POST",
         body: JSON.stringify({
           name: fullName,
           email: regEmail,
           phone: regPhone,
+          password: regPassword,
         }),
       });
       setChallengeId(res.challengeId);
-      toast("6-digit verification OTP sent.");
+      if (res.devOtpPreview) {
+        setSandboxOtpHint(res.devOtpPreview);
+        setOtp(res.devOtpPreview.split(""));
+        toast(`Sandbox OTP: ${res.devOtpPreview}`);
+      } else {
+        setSandboxOtpHint(null);
+        setOtp(["", "", "", "", "", ""]);
+        toast(`Verification OTP sent to ${regEmail}`);
+      }
       setMode("otp");
     } catch (err) {
       toast(err instanceof Error ? err.message : "Registration failed.");
+    } finally {
+      setSubmitting(false);
     }
   }
 
@@ -169,6 +189,11 @@ export function AuthClient() {
                         : "/auth/2fa",
                     );
                   } else {
+                    try {
+                      sessionStorage.removeItem("zovia_header_cache");
+                    } catch {
+                      // ignore
+                    }
                     emitZoviaSync();
                     toast("Signed in to Zovia.");
                     router.push("/account");
@@ -324,11 +349,25 @@ export function AuthClient() {
                 />
               </label>
 
+              <label className="flex flex-col gap-1.5">
+                <span className="text-xs font-semibold text-ink">
+                  Password (12+ chars, number &amp; symbol)
+                </span>
+                <input
+                  type="password"
+                  required
+                  value={regPassword}
+                  onChange={(e) => setRegPassword(e.target.value)}
+                  className="rounded-input border border-outline-variant bg-surface px-3 py-2.5 text-sm text-ink focus:border-primary focus:outline-none"
+                />
+              </label>
+
               <button
                 type="submit"
-                className="w-full rounded-input bg-primary py-3 text-sm font-semibold text-surface transition-colors hover:bg-primary-container"
+                disabled={submitting}
+                className="w-full rounded-input bg-primary py-3 text-sm font-semibold text-surface transition-colors hover:bg-primary-container disabled:opacity-60"
               >
-                Send verification OTP
+                {submitting ? "Sending OTP…" : "Send verification OTP"}
               </button>
             </form>
           )}
@@ -342,9 +381,15 @@ export function AuthClient() {
                 </h1>
                 <p className="mt-0.5 text-xs text-variant">
                   Enter the 6-digit code sent to{" "}
-                  <span className="font-mono">+91 98450 •••23</span> and your
-                  email.
+                  <span className="font-mono">{regPhone}</span> and{" "}
+                  <span className="font-mono">{regEmail}</span>.
                 </p>
+                {sandboxOtpHint && (
+                  <p className="mt-1.5 rounded-input bg-primary-tint px-2.5 py-1.5 font-mono text-[11px] text-on-primary-tint">
+                    Sandbox mode (no email/SMS key set) — OTP:{" "}
+                    <strong>{sandboxOtpHint}</strong>
+                  </p>
+                )}
               </div>
 
               <div className="grid grid-cols-6 gap-2">
@@ -381,7 +426,9 @@ export function AuthClient() {
                 type="button"
                 onClick={async () => {
                   try {
-                    await apiFetch("/api/auth/verify-otp", {
+                    const res = await apiFetch<{
+                      user: { name: string };
+                    }>("/api/auth/verify-otp", {
                       method: "POST",
                       body: JSON.stringify({
                         challengeId,
@@ -389,8 +436,13 @@ export function AuthClient() {
                         code: otp.join(""),
                       }),
                     });
+                    try {
+                      sessionStorage.removeItem("zovia_header_cache");
+                    } catch {
+                      // ignore
+                    }
                     emitZoviaSync();
-                    toast("Signed in as Aarav Mehta");
+                    toast(`Signed in as ${res.user.name}`);
                     router.push("/account");
                   } catch (err) {
                     toast(

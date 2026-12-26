@@ -84,3 +84,37 @@ export async function sendOrderConfirmationEmail(params: {
     `,
   });
 }
+
+export async function sendWelcomeEmail(params: {
+  to: string;
+  name: string;
+}): Promise<"sent" | "sandbox"> {
+  return sendViaResend({
+    to: params.to,
+    subject: "Welcome to Zovia — Account Confirmed",
+    html: `
+      <div style="font-family:system-ui,sans-serif;max-width:520px;margin:0 auto;padding:24px;color:#2c3e50">
+        <h2 style="margin:0 0 8px;color:#007a8e">Welcome to Zovia, ${params.name}!</h2>
+        <p style="margin:0 0 12px;font-size:14px">Your email and mobile number have been verified and your Zovia account is now active.</p>
+        <p style="margin:0;font-size:13px;color:#5c4e4c">Shop verified makers globally in INR, USD, or GBP with Razorpay Buyer Protection.</p>
+      </div>
+    `,
+  });
+}
+
+export async function sendLoginConfirmationEmail(params: {
+  to: string;
+  name: string;
+}): Promise<"sent" | "sandbox"> {
+  return sendViaResend({
+    to: params.to,
+    subject: "New sign-in to your Zovia account",
+    html: `
+      <div style="font-family:system-ui,sans-serif;max-width:520px;margin:0 auto;padding:24px;color:#2c3e50">
+        <h2 style="margin:0 0 8px;color:#007a8e">Sign-in confirmed</h2>
+        <p style="margin:0 0 12px;font-size:14px">Hi ${params.name}, you just signed in to your Zovia account at ${new Date().toUTCString()}.</p>
+        <p style="margin:0;font-size:13px;color:#5c4e4c">If this wasn't you, please reset your password immediately.</p>
+      </div>
+    `,
+  });
+}

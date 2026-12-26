@@ -1,5 +1,9 @@
 import { ApiError, handleApiError, ok, parseJsonBody } from "@/server/http";
 import {
+  sendLoginConfirmationEmail,
+  sendWelcomeEmail,
+} from "@/server/mailer";
+import {
   repoFindOtpChallenge,
   repoFindUserById,
   repoFindUserByIdentifier,
@@ -50,8 +54,14 @@ export async function POST(req: Request) {
       throw new ApiError(404, "USER_NOT_FOUND", "User account not found.");
     }
 
+    const confirmationEmail =
+      challenge?.purpose === "register"
+        ? await sendWelcomeEmail({ to: user.email, name: user.name })
+        : await sendLoginConfirmationEmail({ to: user.email, name: user.name });
+
     const res = ok({
       verified: true,
+      confirmationEmail,
       user: toPublicUser(user),
     });
     attachSessionCookie(res, user);

@@ -38,7 +38,7 @@ export function attachSessionCookie(
   res.cookies.set(SESSION_COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    secure: process.env.VERCEL === "1",
     path: "/",
     maxAge: 60 * 60 * 24 * 7,
   });
@@ -48,7 +48,7 @@ export function clearSessionCookie(res: NextResponse) {
   res.cookies.set(SESSION_COOKIE_NAME, "", {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    secure: process.env.VERCEL === "1",
     path: "/",
     maxAge: 0,
   });

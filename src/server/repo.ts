@@ -101,8 +101,9 @@ export async function repoFindUserById(id: string): Promise<UserRecord | null> {
 export async function repoFindUserByIdentifier(
   identifier: string,
 ): Promise<UserRecord | null> {
-  const normalized = identifier.trim().toLowerCase();
-  const normalizedPhone = identifier.replace(/\s+/g, "");
+  const trimmed = identifier.trim();
+  const normalized = trimmed.toLowerCase();
+  const normalizedPhone = trimmed.replace(/\s+/g, "");
   const sb = getSupabaseAdmin();
   if (!sb) {
     return (
@@ -113,11 +114,32 @@ export async function repoFindUserByIdentifier(
       ) ?? null
     );
   }
-  const { data: userRow } = await sb
-    .from("zovia_users")
-    .select("*")
-    .or(`email.ilike.${normalized},phone.eq.${identifier.trim()}`)
-    .maybeSingle();
+
+  let userRow: Record<string, unknown> | null = null;
+  if (normalized.includes("@")) {
+    const { data } = await sb
+      .from("zovia_users")
+      .select("*")
+      .ilike("email", normalized)
+      .maybeSingle();
+    userRow = data;
+  } else {
+    const { data: exactPhone } = await sb
+      .from("zovia_users")
+      .select("*")
+      .eq("phone", trimmed)
+      .maybeSingle();
+    if (exactPhone) {
+      userRow = exactPhone;
+    } else {
+      const { data: allUsers } = await sb.from("zovia_users").select("*");
+      userRow =
+        (allUsers ?? []).find(
+          (u) => String(u.phone).replace(/\s+/g, "") === normalizedPhone,
+        ) ?? null;
+    }
+  }
+
   if (!userRow) return null;
 
   const { data: addrRows } = await sb
@@ -136,7 +158,7 @@ export async function repoCreateUser(user: UserRecord): Promise<UserRecord> {
     store.wishlistsByUserId[user.id] = [];
     return user;
   }
-  await sb.from("zovia_users").insert({
+  const { error: userErr } = await sb.from("zovia_users").insert({
     id: user.id,
     name: user.name,
     email: user.email,
@@ -147,9 +169,15 @@ export async function repoCreateUser(user: UserRecord): Promise<UserRecord> {
     recovery_codes: user.recoveryCodes,
     created_at: user.createdAt,
   });
-  await sb
+  if (userErr) {
+    throw new Error(`Could not create user: ${userErr.message}`);
+  }
+  const { error: cartErr } = await sb
     .from("zovia_carts")
     .insert({ user_id: user.id, coupon_code: null });
+  if (cartErr) {
+    throw new Error(`Could not initialize user cart: ${cartErr.message}`);
+  }
   return user;
 }
 

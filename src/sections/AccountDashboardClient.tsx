@@ -50,6 +50,10 @@ export function AccountDashboardClient() {
   const [tab, setTab] = useState<AccountTab>(() =>
     isValidTab(tabParam) ? tabParam : "orders",
   );
+  const [profile, setProfile] = useState({
+    name: "Aarav Mehta",
+    email: "aarav.mehta@zovia-user.in",
+  });
   const [wishlistItems, setWishlistItems] = useState(WISHLIST_ITEMS);
   const [movingWishlistId, setMovingWishlistId] = useState<string | null>(null);
   const [addresses, setAddresses] = useState([
@@ -135,6 +139,16 @@ export function AccountDashboardClient() {
       })
       .catch(() => {});
 
+    apiFetch<{
+      user: { name: string; email: string } | null;
+    }>("/api/auth/session")
+      .then((res) => {
+        if (res.user) {
+          setProfile({ name: res.user.name, email: res.user.email });
+        }
+      })
+      .catch(() => {});
+
     apiFetch<{ addresses: typeof addresses }>("/api/addresses")
       .then((res) => {
         if (Array.isArray(res.addresses) && res.addresses.length > 0) {
@@ -197,15 +211,17 @@ export function AccountDashboardClient() {
       <aside className="flex flex-col gap-4 rounded-card border border-outline-variant bg-surface p-4 shadow-base lg:col-span-3">
         <div className="flex items-center gap-3 border-b border-outline-variant pb-4">
           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary font-display text-xl text-surface">
-            AM
+            {profile.name
+              .split(/\s+/)
+              .slice(0, 2)
+              .map((p) => p[0]?.toUpperCase() ?? "")
+              .join("") || "AM"}
           </div>
           <div className="min-w-0">
             <h1 className="truncate text-sm font-semibold text-ink">
-              Aarav Mehta
+              {profile.name}
             </h1>
-            <p className="truncate text-xs text-variant">
-              aarav.mehta@zovia-user.in
-            </p>
+            <p className="truncate text-xs text-variant">{profile.email}</p>
           </div>
         </div>
 
@@ -239,6 +255,11 @@ export function AccountDashboardClient() {
               await apiFetch("/api/auth/session", { method: "DELETE" }).catch(
                 () => {},
               );
+              try {
+                sessionStorage.removeItem("zovia_header_cache");
+              } catch {
+                // ignore
+              }
               emitZoviaSync();
               router.push("/auth");
             }}
