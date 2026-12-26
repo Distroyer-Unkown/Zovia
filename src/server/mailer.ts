@@ -6,10 +6,15 @@ export function isMailerConfigured(): boolean {
   return Boolean(key && !key.includes("your_"));
 }
 
+function sleep(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 async function sendViaResend(params: {
   to: string;
   subject: string;
   html: string;
+  idempotencyKey?: string;
 }): Promise<"sent" | "sandbox"> {
   if (!isMailerConfigured()) {
     return "sandbox";
@@ -18,24 +23,53 @@ async function sendViaResend(params: {
   const from =
     process.env.ZOVIA_EMAIL_FROM ?? "Zovia Marketplace <onboarding@resend.dev>";
 
-  try {
-    const res = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
+  const maxAttempts = 3;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      const headers: Record<string, string> = {
         Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
         "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        from,
-        to: [params.to],
-        subject: params.subject,
-        html: params.html,
-      }),
-    });
-    return res.ok ? "sent" : "sandbox";
-  } catch {
-    return "sandbox";
+      };
+      if (params.idempotencyKey) {
+        headers["Idempotency-Key"] = params.idempotencyKey;
+      }
+
+      const res = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          from,
+          to: [params.to],
+          subject: params.subject,
+          html: params.html,
+        }),
+      });
+
+      if (res.ok) {
+        return "sent";
+      }
+
+      // Do not retry non-429 4xx client errors
+      if (res.status >= 400 && res.status < 500 && res.status !== 429) {
+        return "sandbox";
+      }
+
+      if (attempt < maxAttempts) {
+        const retryAfter = Number(res.headers.get("retry-after"));
+        const delayMs =
+          !Number.isNaN(retryAfter) && retryAfter > 0
+            ? retryAfter * 1000
+            : 400 * 2 ** (attempt - 1);
+        await sleep(delayMs);
+      }
+    } catch {
+      if (attempt < maxAttempts) {
+        await sleep(400 * 2 ** (attempt - 1));
+      }
+    }
   }
+
+  return "sandbox";
 }
 
 export async function sendOtpEmail(params: {
@@ -53,6 +87,7 @@ export async function sendOtpEmail(params: {
   return sendViaResend({
     to: params.to,
     subject: `${title} — ${params.code}`,
+    idempotencyKey: `otp-${params.purpose}-${params.to}-${params.code}`,
     html: `
       <div style="font-family:system-ui,sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#2c3e50">
         <h2 style="margin:0 0 8px;color:#007a8e">${title}</h2>
@@ -74,6 +109,7 @@ export async function sendOrderConfirmationEmail(params: {
   return sendViaResend({
     to: params.to,
     subject: `Order #${params.orderId} confirmed — Zovia`,
+    idempotencyKey: `order-${params.orderId}`,
     html: `
       <div style="font-family:system-ui,sans-serif;max-width:520px;margin:0 auto;padding:24px;color:#2c3e50">
         <h2 style="margin:0 0 8px;color:#007a8e">Thank you for your Zovia order!</h2>
@@ -92,6 +128,7 @@ export async function sendWelcomeEmail(params: {
   return sendViaResend({
     to: params.to,
     subject: "Welcome to Zovia — Account Confirmed",
+    idempotencyKey: `welcome-${params.to}`,
     html: `
       <div style="font-family:system-ui,sans-serif;max-width:520px;margin:0 auto;padding:24px;color:#2c3e50">
         <h2 style="margin:0 0 8px;color:#007a8e">Welcome to Zovia, ${params.name}!</h2>
@@ -106,9 +143,11 @@ export async function sendLoginConfirmationEmail(params: {
   to: string;
   name: string;
 }): Promise<"sent" | "sandbox"> {
+  const minuteBucket = Math.floor(Date.now() / 60000);
   return sendViaResend({
     to: params.to,
     subject: "New sign-in to your Zovia account",
+    idempotencyKey: `login-${params.to}-${minuteBucket}`,
     html: `
       <div style="font-family:system-ui,sans-serif;max-width:520px;margin:0 auto;padding:24px;color:#2c3e50">
         <h2 style="margin:0 0 8px;color:#007a8e">Sign-in confirmed</h2>
