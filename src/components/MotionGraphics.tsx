@@ -185,16 +185,16 @@ export function FloatingHeroLayers({
                 y: { duration: 6.2, repeat: Infinity, ease: "easeInOut" },
               }
         }
-        className="ml-6 rounded-card border border-white/20 bg-ink/85 p-3.5 text-surface shadow-lift backdrop-blur-md"
+        className="ml-6 rounded-card border border-white/20 bg-ink/85 p-3.5 text-white shadow-lift backdrop-blur-md"
       >
-        <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-mist">
+        <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-white/75">
           Live Multi-Currency
         </span>
-        <div className="mt-1.5 flex items-baseline justify-between font-mono text-xs tabular-nums">
+        <div className="mt-1.5 flex items-baseline justify-between font-mono text-xs font-medium tabular-nums text-white">
           <span>₹12,499</span>
-          <span className="text-mist/70">↔</span>
+          <span className="text-white/60">↔</span>
           <span>$149.99</span>
-          <span className="text-mist/70">↔</span>
+          <span className="text-white/60">↔</span>
           <span>£114.99</span>
         </div>
       </motion.div>
