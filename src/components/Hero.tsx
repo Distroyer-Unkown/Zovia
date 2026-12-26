@@ -120,10 +120,10 @@ export function Hero() {
                   blurDataURL={BLUR}
                 />
               </motion.div>
-              {/* Dark gradient scrim */}
+              {/* Dark gradient scrim (consistent in both light and dark modes) */}
               <div
                 aria-hidden
-                className="absolute inset-0 bg-gradient-to-t from-ink/95 via-ink/80 to-ink/65 lg:bg-gradient-to-r lg:from-ink/92 lg:via-ink/78 lg:to-ink/35"
+                className="absolute inset-0 bg-gradient-to-t from-[#0f0c14]/95 via-[#0f0c14]/82 to-[#0f0c14]/55 lg:bg-gradient-to-r lg:from-[#0f0c14]/95 lg:via-[#0f0c14]/82 lg:to-[#0f0c14]/40"
               />
 
               {/* Content */}

@@ -74,6 +74,14 @@ export function CheckoutClient() {
   const [couponInput, setCouponInput] = useState("SAVE20");
   const [appliedCoupon, setAppliedCoupon] = useState<string | null>("SAVE20");
   const [submitting, setSubmitting] = useState(false);
+  const [showAddAddr, setShowAddAddr] = useState(false);
+  const [savingAddr, setSavingAddr] = useState(false);
+  const [addrLabel, setAddrLabel] = useState("");
+  const [addrPhone, setAddrPhone] = useState("");
+  const [addrStreet, setAddrStreet] = useState("");
+  const [addrCity, setAddrCity] = useState("");
+  const [addrPostal, setAddrPostal] = useState("");
+  const [addrCountry, setAddrCountry] = useState("India");
 
   useEffect(() => {
     apiFetch<{
@@ -111,17 +119,24 @@ export function CheckoutClient() {
       }>;
     }>("/api/addresses")
       .then((res) => {
-        if (Array.isArray(res.addresses) && res.addresses.length > 0) {
-          setAddresses(
-            res.addresses.map((a) => ({
-              id: a.id,
-              label: a.label,
-              address: `${a.street}, ${a.city} ${a.postalCode}, ${a.country}`,
-              phone: a.phone,
-            })),
-          );
-          const def = res.addresses.find((a) => a.isDefault) ?? res.addresses[0];
-          if (def) setSelectedAddress(def.id);
+        if (Array.isArray(res.addresses)) {
+          if (res.addresses.length > 0) {
+            setAddresses(
+              res.addresses.map((a) => ({
+                id: a.id,
+                label: a.label,
+                address: `${a.street}, ${a.city} ${a.postalCode}, ${a.country}`,
+                phone: a.phone,
+              })),
+            );
+            const def =
+              res.addresses.find((a) => a.isDefault) ?? res.addresses[0];
+            if (def) setSelectedAddress(def.id);
+          } else {
+            setAddresses([]);
+            setSelectedAddress("");
+            setShowAddAddr(true);
+          }
         }
       })
       .catch(() => {});
@@ -232,9 +247,148 @@ export function CheckoutClient() {
         <div className="flex flex-col gap-6 lg:col-span-8">
           {/* 1. Delivery Address */}
           <section className="flex flex-col gap-4 rounded-card border border-outline-variant bg-surface p-6 shadow-base">
-            <h2 className="font-display text-2xl text-ink">
-              1. Delivery Address
-            </h2>
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="font-display text-2xl text-ink">
+                1. Delivery Address
+              </h2>
+              <button
+                type="button"
+                aria-label="Add new delivery address"
+                onClick={() => setShowAddAddr((v) => !v)}
+                className="inline-flex items-center gap-1.5 rounded-full border border-outline-variant bg-surface px-3.5 py-1.5 text-xs font-semibold text-primary transition-colors hover:border-primary hover:bg-primary-tint/50"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  className="h-4 w-4"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                >
+                  <path d={showAddAddr ? "M18 6 6 18M6 6l12 12" : "M12 5v14M5 12h14"} />
+                </svg>
+                <span>{showAddAddr ? "Cancel" : "Add address"}</span>
+              </button>
+            </div>
+
+            {showAddAddr && (
+              <div className="grid grid-cols-1 gap-3 rounded-card border border-primary/40 bg-background/60 p-4 sm:grid-cols-2">
+                <input
+                  type="text"
+                  value={addrLabel}
+                  onChange={(e) => setAddrLabel(e.target.value)}
+                  placeholder="Full Name / Label (e.g. Home)"
+                  className="rounded-input border border-outline-variant bg-surface px-3 py-2 text-xs text-ink focus:border-primary focus:outline-none"
+                />
+                <input
+                  type="tel"
+                  value={addrPhone}
+                  onChange={(e) => setAddrPhone(e.target.value)}
+                  placeholder="Mobile (e.g. +91 98765 43210)"
+                  className="rounded-input border border-outline-variant bg-surface px-3 py-2 font-mono text-xs text-ink focus:border-primary focus:outline-none"
+                />
+                <input
+                  type="text"
+                  value={addrStreet}
+                  onChange={(e) => setAddrStreet(e.target.value)}
+                  placeholder="Street address, apartment, landmark"
+                  className="rounded-input border border-outline-variant bg-surface px-3 py-2 text-xs text-ink focus:border-primary focus:outline-none sm:col-span-2"
+                />
+                <input
+                  type="text"
+                  value={addrCity}
+                  onChange={(e) => setAddrCity(e.target.value)}
+                  placeholder="City"
+                  className="rounded-input border border-outline-variant bg-surface px-3 py-2 text-xs text-ink focus:border-primary focus:outline-none"
+                />
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={addrPostal}
+                    onChange={(e) => setAddrPostal(e.target.value)}
+                    placeholder="PIN / ZIP"
+                    className="w-1/2 rounded-input border border-outline-variant bg-surface px-3 py-2 font-mono text-xs text-ink focus:border-primary focus:outline-none"
+                  />
+                  <input
+                    type="text"
+                    value={addrCountry}
+                    onChange={(e) => setAddrCountry(e.target.value)}
+                    placeholder="Country"
+                    className="w-1/2 rounded-input border border-outline-variant bg-surface px-3 py-2 text-xs text-ink focus:border-primary focus:outline-none"
+                  />
+                </div>
+                <button
+                  type="button"
+                  disabled={savingAddr}
+                  onClick={async () => {
+                    if (
+                      !addrLabel.trim() ||
+                      !addrStreet.trim() ||
+                      !addrCity.trim() ||
+                      !addrPostal.trim() ||
+                      !addrPhone.trim()
+                    ) {
+                      toast("Please fill in all address fields.");
+                      return;
+                    }
+                    setSavingAddr(true);
+                    try {
+                      const res = await apiFetch<{
+                        addresses: Array<{
+                          id: string;
+                          label: string;
+                          street: string;
+                          city: string;
+                          postalCode: string;
+                          country: string;
+                          phone: string;
+                          isDefault: boolean;
+                        }>;
+                      }>("/api/addresses", {
+                        method: "POST",
+                        body: JSON.stringify({
+                          label: addrLabel,
+                          street: addrStreet,
+                          city: addrCity,
+                          postalCode: addrPostal,
+                          country: addrCountry,
+                          phone: addrPhone,
+                          isDefault: addresses.length === 0,
+                        }),
+                      });
+                      const mapped = res.addresses.map((a) => ({
+                        id: a.id,
+                        label: a.label,
+                        address: `${a.street}, ${a.city} ${a.postalCode}, ${a.country}`,
+                        phone: a.phone,
+                      }));
+                      setAddresses(mapped);
+                      const newest = mapped[mapped.length - 1];
+                      if (newest) setSelectedAddress(newest.id);
+                      setShowAddAddr(false);
+                      setAddrLabel("");
+                      setAddrPhone("");
+                      setAddrStreet("");
+                      setAddrCity("");
+                      setAddrPostal("");
+                      toast("Delivery address saved & selected");
+                    } catch (err) {
+                      toast(
+                        err instanceof Error
+                          ? err.message
+                          : "Could not save address.",
+                      );
+                    } finally {
+                      setSavingAddr(false);
+                    }
+                  }}
+                  className="rounded-full bg-primary py-2.5 text-xs font-semibold text-surface transition-colors hover:bg-primary-container disabled:opacity-60 sm:col-span-2"
+                >
+                  {savingAddr ? "Saving address…" : "Save & use this address"}
+                </button>
+              </div>
+            )}
+
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               {addresses.map((addr) => {
                 const active = selectedAddress === addr.id;

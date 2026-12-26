@@ -198,18 +198,18 @@ export function SellerDashboardClient() {
                 strokeLinejoin="round"
               />
             </svg>
-            <span className="font-display text-xl text-ink">
+            <span className="whitespace-nowrap font-display text-base text-ink sm:text-xl">
               Zovia Seller Central
             </span>
           </Link>
 
-          <div className="flex items-center gap-3">
-            <span className="rounded-pill bg-primary-tint px-3 py-1 text-xs font-semibold text-primary">
-              {planName} Plan
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+            <span className="whitespace-nowrap rounded-pill bg-primary-tint px-2.5 py-1 text-[11px] font-semibold text-primary sm:px-3 sm:text-xs">
+              {planName}
             </span>
             <Link
               href="/"
-              className="text-sm font-medium text-variant transition-colors hover:text-primary"
+              className="hidden text-sm font-medium text-variant transition-colors hover:text-primary sm:inline"
             >
               View Storefront
             </Link>
@@ -324,42 +324,42 @@ export function SellerDashboardClient() {
 
         {/* KPI Metrics */}
         <section className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-          <article className="rounded-card border border-outline-variant bg-surface p-5 shadow-base">
+          <article className="min-w-0 rounded-card border border-outline-variant bg-surface p-4 shadow-base sm:p-5">
             <span className="text-xs text-variant">30-Day Revenue</span>
-            <p className="mt-1 font-display text-3xl font-semibold tabular-nums text-ink">
+            <p className="mt-1 truncate font-display text-xl font-semibold tabular-nums text-ink sm:text-2xl lg:text-3xl">
               {formatPrice(1482400)}
             </p>
-            <span className="text-xs font-medium text-success">
+            <span className="text-[11px] font-medium text-success sm:text-xs">
               +18.4% vs last month
             </span>
           </article>
 
-          <article className="rounded-card border border-outline-variant bg-surface p-5 shadow-base">
+          <article className="min-w-0 rounded-card border border-outline-variant bg-surface p-4 shadow-base sm:p-5">
             <span className="text-xs text-variant">Orders Fulfilled</span>
-            <p className="mt-1 font-display text-3xl font-semibold tabular-nums text-ink">
+            <p className="mt-1 truncate font-display text-xl font-semibold tabular-nums text-ink sm:text-2xl lg:text-3xl">
               1,284
             </p>
-            <span className="text-xs font-medium text-primary">
+            <span className="text-[11px] font-medium text-primary sm:text-xs">
               99.2% on-time dispatch
             </span>
           </article>
 
-          <article className="rounded-card border border-outline-variant bg-surface p-5 shadow-base">
+          <article className="min-w-0 rounded-card border border-outline-variant bg-surface p-4 shadow-base sm:p-5">
             <span className="text-xs text-variant">Active Products</span>
-            <p className="mt-1 font-display text-3xl font-semibold tabular-nums text-ink">
+            <p className="mt-1 truncate font-display text-xl font-semibold tabular-nums text-ink sm:text-2xl lg:text-3xl">
               {activeProducts}
             </p>
-            <span className="text-xs font-medium text-warning">
+            <span className="text-[11px] font-medium text-warning sm:text-xs">
               3 low-stock alerts
             </span>
           </article>
 
-          <article className="rounded-card border border-outline-variant bg-surface p-5 shadow-base">
+          <article className="min-w-0 rounded-card border border-outline-variant bg-surface p-4 shadow-base sm:p-5">
             <span className="text-xs text-variant">Repeat Customers</span>
-            <p className="mt-1 font-display text-3xl font-semibold tabular-nums text-ink">
+            <p className="mt-1 truncate font-display text-xl font-semibold tabular-nums text-ink sm:text-2xl lg:text-3xl">
               642
             </p>
-            <span className="text-xs font-medium text-success">
+            <span className="text-[11px] font-medium text-success sm:text-xs">
               4.9 ★ avg store rating
             </span>
           </article>
@@ -402,11 +402,12 @@ export function SellerDashboardClient() {
         {/* Orders & Subscription Split */}
         {activeTab === "overview" && (
         <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-          <section className="overflow-x-auto rounded-card border border-outline-variant bg-surface p-6 shadow-base lg:col-span-8">
+          <section className="min-w-0 rounded-card border border-outline-variant bg-surface p-5 shadow-base sm:p-6 lg:col-span-8">
             <h2 className="mb-4 font-display text-2xl text-ink">
               Recent Orders &amp; Products
             </h2>
-            <table className="w-full border-collapse text-left">
+            <div className="overflow-x-auto">
+            <table className="w-full min-w-[460px] border-collapse text-left">
               <thead>
                 <tr className="border-b border-outline-variant text-xs font-semibold text-variant">
                   <th className="py-2 pr-4">Order ID</th>
@@ -445,6 +446,7 @@ export function SellerDashboardClient() {
                 ))}
               </tbody>
             </table>
+            </div>
           </section>
 
           <aside className="flex flex-col gap-4 rounded-card border border-outline-variant bg-surface p-6 shadow-base lg:col-span-4">
