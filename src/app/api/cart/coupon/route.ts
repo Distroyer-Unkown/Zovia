@@ -1,3 +1,4 @@
+import { findSellerCouponByCode } from "@/server/coupons";
 import { ApiError, handleApiError, ok, parseJsonBody } from "@/server/http";
 import { calculateOrderTotals, VALID_COUPONS } from "@/server/pricing";
 import { repoGetCart, repoListProducts, repoSaveCart } from "@/server/repo";
@@ -13,11 +14,15 @@ export async function POST(req: Request) {
     const body = await parseJsonBody<CouponBody>(req);
     const rawCode = body.code?.trim().toUpperCase() || null;
 
-    if (rawCode && !VALID_COUPONS[rawCode]) {
+    const globalCoupon = rawCode ? VALID_COUPONS[rawCode] : null;
+    const sellerCoupon =
+      rawCode && !globalCoupon ? await findSellerCouponByCode(rawCode) : null;
+
+    if (rawCode && !globalCoupon && !sellerCoupon) {
       throw new ApiError(
         422,
         "INVALID_COUPON",
-        `Coupon "${rawCode}" is not valid. Try SAVE20 or FREESHIP.`,
+        `Coupon "${rawCode}" is not valid. Try SAVE20, FREESHIP, or a seller promo code.`,
       );
     }
 
@@ -28,22 +33,44 @@ export async function POST(req: Request) {
       repoListProducts(),
     ]);
 
-    cart.couponCode = rawCode;
-    await repoSaveCart(key, cart);
-
     const subtotalInr = cart.items.reduce((sum, ci) => {
       const product = products.find((p) => p.id === ci.productId);
       return sum + (product ? product.priceInr * ci.qty : 0);
     }, 0);
 
+    const eligibleSubtotalInr = sellerCoupon
+      ? cart.items.reduce((sum, ci) => {
+          if (!sellerCoupon.productIds.includes(ci.productId)) return sum;
+          const product = products.find((p) => p.id === ci.productId);
+          return sum + (product ? product.priceInr * ci.qty : 0);
+        }, 0)
+      : subtotalInr;
+
+    if (sellerCoupon && eligibleSubtotalInr <= 0) {
+      throw new ApiError(
+        422,
+        "COUPON_NOT_APPLICABLE",
+        `Coupon "${rawCode}" applies only to ${sellerCoupon.sellerName}'s selected products, which are not in your cart.`,
+      );
+    }
+
+    cart.couponCode = rawCode;
+    await repoSaveCart(key, cart);
+
     const totals = calculateOrderTotals({
       subtotalInr,
       couponCode: cart.couponCode,
+      sellerCoupon,
+      eligibleSubtotalInr,
     });
 
     return ok({
       applied: Boolean(rawCode),
-      description: rawCode ? VALID_COUPONS[rawCode].description : null,
+      description: globalCoupon
+        ? globalCoupon.description
+        : sellerCoupon
+          ? sellerCoupon.description
+          : null,
       ...totals,
     });
   } catch (err) {

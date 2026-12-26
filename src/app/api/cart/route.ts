@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { findSellerCouponByCode } from "@/server/coupons";
 import { ApiError, handleApiError, ok, parseJsonBody } from "@/server/http";
 import { calculateOrderTotals } from "@/server/pricing";
 import {
@@ -37,9 +38,24 @@ async function hydrateCart(userKey: string) {
     .filter((item): item is NonNullable<typeof item> => item !== null);
 
   const subtotalInr = items.reduce((sum, i) => sum + i.lineTotalInr, 0);
+  const sellerCoupon = cart.couponCode
+    ? await findSellerCouponByCode(cart.couponCode)
+    : null;
+  const eligibleSubtotalInr = sellerCoupon
+    ? items.reduce(
+        (sum, i) =>
+          sellerCoupon.productIds.includes(i.productId)
+            ? sum + i.lineTotalInr
+            : sum,
+        0,
+      )
+    : subtotalInr;
+
   const totals = calculateOrderTotals({
     subtotalInr,
     couponCode: cart.couponCode,
+    sellerCoupon,
+    eligibleSubtotalInr,
   });
 
   return {

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import type { Product } from "@/types";
 import { apiFetch, emitZoviaSync } from "@/lib/api";
+import { useCompare } from "@/lib/compare";
 import { cn } from "@/lib/cn";
 import { EASE_SURFACE, DUR, usePrefersReducedMotion } from "@/lib/motion";
 import { Price } from "./Price";
@@ -42,10 +43,12 @@ export function ProductCard({
   className,
 }: ProductCardProps) {
   const { toast } = useToast();
+  const { isCompared, toggleCompare } = useCompare();
   const reduced = usePrefersReducedMotion();
   const [loaded, setLoaded] = useState(false);
   const [wishlisted, setWishlisted] = useState(initialWishlisted);
   const [adding, setAdding] = useState(false);
+  const compared = isCompared(product.id);
 
   useEffect(() => {
     setWishlisted(initialWishlisted);
@@ -79,6 +82,23 @@ export function ProductCard({
               onLoadingComplete={() => setLoaded(true)}
             />
           </Link>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              toggleCompare(product);
+            }}
+            aria-pressed={compared}
+            className={cn(
+              "absolute left-2.5 top-2.5 rounded-full px-2.5 py-1 text-[11px] font-semibold backdrop-blur-md transition-all",
+              compared
+                ? "bg-primary text-surface shadow-base"
+                : "bg-surface/85 text-ink opacity-90 hover:bg-surface sm:opacity-0 sm:group-hover:opacity-100",
+            )}
+          >
+            {compared ? "✓ Comparing" : "+ Compare"}
+          </button>
           {showWishlist && (
             <button
               type="button"

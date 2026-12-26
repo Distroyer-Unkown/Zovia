@@ -1,5 +1,6 @@
 import { randomInt } from "node:crypto";
 import type { CurrencyCode } from "@/types";
+import { findSellerCouponByCode } from "@/server/coupons";
 import { ApiError, handleApiError, ok, parseJsonBody } from "@/server/http";
 import { calculateOrderTotals } from "@/server/pricing";
 import {
@@ -84,10 +85,27 @@ export async function POST(req: Request) {
       (sum, i) => sum + i.unitPriceInr * i.qty,
       0,
     );
+    const activeCouponCode =
+      body.couponCode !== undefined ? body.couponCode : cart.couponCode;
+    const sellerCoupon = activeCouponCode
+      ? await findSellerCouponByCode(activeCouponCode)
+      : null;
+    const eligibleSubtotalInr = sellerCoupon
+      ? orderItems.reduce(
+          (sum, i) =>
+            sellerCoupon.productIds.includes(i.productId)
+              ? sum + i.unitPriceInr * i.qty
+              : sum,
+          0,
+        )
+      : subtotalInr;
+
     const totals = calculateOrderTotals({
       subtotalInr,
-      couponCode: body.couponCode !== undefined ? body.couponCode : cart.couponCode,
+      couponCode: activeCouponCode,
       shippingMethod,
+      sellerCoupon,
+      eligibleSubtotalInr,
     });
 
     const now = new Date().toISOString();

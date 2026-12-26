@@ -7,6 +7,14 @@ import { useCurrency } from "@/lib/currency";
 import { cn } from "@/lib/cn";
 import { useToast } from "@/components/Toast";
 
+interface SellerCoupon {
+  id: string;
+  code: string;
+  discountPercent: number;
+  productIds: string[];
+  description: string;
+}
+
 interface SellerOrder {
   id: string;
   product: string;
@@ -62,6 +70,11 @@ export function SellerDashboardClient() {
   const [newPrice, setNewPrice] = useState("");
   const [newImageUrl, setNewImageUrl] = useState("");
   const [uploadingImage, setUploadingImage] = useState(false);
+  const [sellerCoupons, setSellerCoupons] = useState<SellerCoupon[]>([]);
+  const [couponCode, setCouponCode] = useState("");
+  const [couponDiscount, setCouponDiscount] = useState("15");
+  const [couponProductIds, setCouponProductIds] = useState<string[]>([]);
+  const [creatingCoupon, setCreatingCoupon] = useState(false);
 
   useEffect(() => {
     apiFetch<{
@@ -118,6 +131,17 @@ export function SellerDashboardClient() {
       .then((res) => {
         if (Array.isArray(res.items)) {
           setCatalogItems(res.items);
+          setCouponProductIds((prev) =>
+            prev.length === 0 ? res.items.slice(0, 3).map((i) => i.id) : prev,
+          );
+        }
+      })
+      .catch(() => {});
+
+    apiFetch<{ coupons: SellerCoupon[] }>("/api/seller/coupons")
+      .then((res) => {
+        if (Array.isArray(res.coupons)) {
+          setSellerCoupons(res.coupons);
         }
       })
       .catch(() => {});
@@ -474,6 +498,196 @@ export function SellerDashboardClient() {
             </div>
           </section>
         )}
+
+        {/* Seller-Scoped Promo Coupons */}
+        <section className="rounded-card border border-outline-variant bg-surface p-6 shadow-base">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="font-display text-2xl text-ink">
+                Seller Promo Coupons
+              </h2>
+              <p className="text-xs text-variant">
+                Create discount codes that apply exclusively to your selected
+                products in a shopper&apos;s cart.
+              </p>
+            </div>
+            <span className="rounded-pill bg-primary-tint px-3 py-1 font-mono text-xs font-semibold text-on-primary-tint">
+              {sellerCoupons.length} active
+            </span>
+          </div>
+
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              setCreatingCoupon(true);
+              try {
+                const res = await apiFetch<{ coupon: SellerCoupon }>(
+                  "/api/seller/coupons",
+                  {
+                    method: "POST",
+                    body: JSON.stringify({
+                      code: couponCode,
+                      discountPercent: Number(couponDiscount),
+                      productIds: couponProductIds,
+                    }),
+                  },
+                );
+                setSellerCoupons((prev) => [res.coupon, ...prev]);
+                setCouponCode("");
+                toast(`Coupon ${res.coupon.code} created!`);
+              } catch (err) {
+                toast(
+                  err instanceof Error
+                    ? err.message
+                    : "Could not create coupon.",
+                );
+              } finally {
+                setCreatingCoupon(false);
+              }
+            }}
+            className="grid grid-cols-1 gap-4 rounded-card border border-outline-variant bg-background/50 p-4 md:grid-cols-12"
+          >
+            <label className="flex flex-col gap-1 md:col-span-4">
+              <span className="text-xs font-semibold text-ink">
+                Coupon Code
+              </span>
+              <input
+                type="text"
+                required
+                value={couponCode}
+                onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+                placeholder="e.g. MAKER15"
+                className="rounded-input border border-outline-variant bg-surface px-3 py-2 font-mono text-sm uppercase text-ink focus:border-primary focus:outline-none"
+              />
+            </label>
+
+            <label className="flex flex-col gap-1 md:col-span-3">
+              <span className="text-xs font-semibold text-ink">
+                Discount % (5–70)
+              </span>
+              <input
+                type="number"
+                min={5}
+                max={70}
+                required
+                value={couponDiscount}
+                onChange={(e) => setCouponDiscount(e.target.value)}
+                className="rounded-input border border-outline-variant bg-surface px-3 py-2 font-mono text-sm text-ink focus:border-primary focus:outline-none"
+              />
+            </label>
+
+            <div className="flex flex-col justify-end md:col-span-5">
+              <button
+                type="submit"
+                disabled={creatingCoupon}
+                className="w-full rounded-input bg-primary px-4 py-2.5 text-sm font-semibold text-surface transition-colors hover:bg-primary-container disabled:opacity-60"
+              >
+                {creatingCoupon ? "Creating coupon…" : "Create seller coupon"}
+              </button>
+            </div>
+
+            {catalogItems.length > 0 && (
+              <div className="flex flex-col gap-2 md:col-span-12">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-semibold text-ink">
+                    Eligible Products ({couponProductIds.length} selected)
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setCouponProductIds(
+                        couponProductIds.length === catalogItems.length
+                          ? []
+                          : catalogItems.map((i) => i.id),
+                      )
+                    }
+                    className="font-semibold text-primary hover:underline"
+                  >
+                    {couponProductIds.length === catalogItems.length
+                      ? "Clear all"
+                      : "Select all"}
+                  </button>
+                </div>
+                <div className="grid max-h-36 grid-cols-1 gap-1.5 overflow-y-auto rounded-input border border-outline-variant bg-surface p-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                  {catalogItems.slice(0, 18).map((item) => {
+                    const checked = couponProductIds.includes(item.id);
+                    return (
+                      <label
+                        key={item.id}
+                        className="flex cursor-pointer items-center gap-2 rounded px-2 py-1 text-xs text-ink hover:bg-seafoam/40"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() =>
+                            setCouponProductIds((prev) =>
+                              checked
+                                ? prev.filter((id) => id !== item.id)
+                                : [...prev, item.id],
+                            )
+                          }
+                          className="h-3.5 w-3.5 rounded border-outline-variant accent-primary"
+                        />
+                        <span className="truncate">{item.title}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </form>
+
+          {sellerCoupons.length > 0 && (
+            <div className="mt-4 divide-y divide-outline-variant">
+              {sellerCoupons.map((cpn) => (
+                <div
+                  key={cpn.id}
+                  className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+                >
+                  <div className="flex items-center gap-3">
+                    <span className="rounded-input border border-primary/40 bg-primary-tint px-2.5 py-1 font-mono text-xs font-semibold text-on-primary-tint">
+                      {cpn.code}
+                    </span>
+                    <div>
+                      <p className="text-sm font-semibold text-ink">
+                        {cpn.discountPercent}% off
+                      </p>
+                      <p className="text-xs text-variant">{cpn.description}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(cpn.code).catch(() => {});
+                        toast(`Copied ${cpn.code}`);
+                      }}
+                      className="rounded-input border border-outline-variant px-2.5 py-1 text-xs font-medium text-ink hover:border-primary"
+                    >
+                      Copy
+                    </button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await apiFetch(
+                          `/api/seller/coupons?id=${encodeURIComponent(cpn.id)}`,
+                          { method: "DELETE" },
+                        );
+                        setSellerCoupons((prev) =>
+                          prev.filter((x) => x.id !== cpn.id),
+                        );
+                        toast(`Deleted coupon ${cpn.code}`);
+                      }}
+                      className="rounded-input border border-outline-variant px-2.5 py-1 text-xs font-medium text-variant hover:border-error hover:text-error"
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
       </main>
 
       {/* Focused Footer */}

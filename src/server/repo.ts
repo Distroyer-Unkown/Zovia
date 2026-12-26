@@ -285,21 +285,43 @@ export async function repoMarkOtpVerified(id: string): Promise<void> {
     .eq("id", id);
 }
 
-/* ---------- Products ---------- */
+/* ---------- Products (with 30s in-memory cache for low latency) ---------- */
+
+const globalForCatalogCache = globalThis as unknown as {
+  __zoviaCatalogCache?: { products: Product[]; loadedAt: number };
+};
+const CATALOG_CACHE_TTL_MS = 30_000;
+
+function invalidateCatalogCache() {
+  globalForCatalogCache.__zoviaCatalogCache = undefined;
+}
 
 export async function repoListProducts(): Promise<Product[]> {
   const sb = getSupabaseAdmin();
   if (!sb) return getStore().products;
+  const cached = globalForCatalogCache.__zoviaCatalogCache;
+  if (cached && Date.now() - cached.loadedAt < CATALOG_CACHE_TTL_MS) {
+    return cached.products;
+  }
   const { data } = await sb
     .from("zovia_products")
     .select("*")
     .order("created_at", { ascending: false });
-  return (data ?? []).map(mapProductRow);
+  const mapped = (data ?? []).map(mapProductRow);
+  globalForCatalogCache.__zoviaCatalogCache = {
+    products: mapped,
+    loadedAt: Date.now(),
+  };
+  return mapped;
 }
 
 export async function repoGetProduct(id: string): Promise<Product | null> {
   const sb = getSupabaseAdmin();
   if (!sb) return getStore().products.find((p) => p.id === id) ?? null;
+  const cached = globalForCatalogCache.__zoviaCatalogCache;
+  if (cached && Date.now() - cached.loadedAt < CATALOG_CACHE_TTL_MS) {
+    return cached.products.find((p) => p.id === id) ?? null;
+  }
   const { data } = await sb
     .from("zovia_products")
     .select("*")
@@ -312,6 +334,10 @@ export async function repoGetProductsByIds(ids: string[]): Promise<Product[]> {
   if (ids.length === 0) return [];
   const sb = getSupabaseAdmin();
   if (!sb) return getStore().products.filter((p) => ids.includes(p.id));
+  const cached = globalForCatalogCache.__zoviaCatalogCache;
+  if (cached && Date.now() - cached.loadedAt < CATALOG_CACHE_TTL_MS) {
+    return cached.products.filter((p) => ids.includes(p.id));
+  }
   const { data } = await sb
     .from("zovia_products")
     .select(
@@ -342,6 +368,7 @@ export async function repoCreateProduct(product: Product): Promise<Product> {
     category: product.category ?? null,
     region: product.region ?? null,
   });
+  invalidateCatalogCache();
   return product;
 }
 
@@ -366,6 +393,7 @@ export async function repoUpdateProduct(
     .eq("id", id)
     .select("*")
     .maybeSingle();
+  invalidateCatalogCache();
   return data ? mapProductRow(data) : null;
 }
 
@@ -378,6 +406,7 @@ export async function repoDeleteProduct(id: string): Promise<boolean> {
     return store.products.length < before;
   }
   const { error } = await sb.from("zovia_products").delete().eq("id", id);
+  invalidateCatalogCache();
   return !error;
 }
 

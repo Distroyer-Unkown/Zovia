@@ -1,4 +1,5 @@
 import type { CurrencyCode } from "@/types";
+import type { SellerCouponRecord } from "./coupons";
 import type { ShippingMethodId } from "./types";
 
 export const VALID_COUPONS: Record<
@@ -28,23 +29,44 @@ export function calculateOrderTotals(params: {
   subtotalInr: number;
   couponCode: string | null;
   shippingMethod?: ShippingMethodId;
+  sellerCoupon?: SellerCouponRecord | null;
+  eligibleSubtotalInr?: number;
 }) {
-  const { subtotalInr, couponCode, shippingMethod = "express" } = params;
+  const {
+    subtotalInr,
+    couponCode,
+    shippingMethod = "express",
+    sellerCoupon = null,
+    eligibleSubtotalInr,
+  } = params;
   const normalizedCoupon = couponCode?.trim().toUpperCase() || null;
-  const coupon = normalizedCoupon ? VALID_COUPONS[normalizedCoupon] : null;
+  const globalCoupon = normalizedCoupon ? VALID_COUPONS[normalizedCoupon] : null;
 
-  const discountInr =
-    coupon?.type === "percent" ? Math.round(subtotalInr * coupon.value) : 0;
+  let discountInr = 0;
+  let activeCode: string | null = null;
+
+  if (globalCoupon) {
+    activeCode = normalizedCoupon;
+    discountInr =
+      globalCoupon.type === "percent"
+        ? Math.round(subtotalInr * globalCoupon.value)
+        : 0;
+  } else if (sellerCoupon && sellerCoupon.code === normalizedCoupon) {
+    activeCode = normalizedCoupon;
+    const base = eligibleSubtotalInr ?? 0;
+    discountInr = Math.round(base * (sellerCoupon.discountPercent / 100));
+  }
+
   const taxableInr = Math.max(0, subtotalInr - discountInr);
   const gstInr = Math.round(taxableInr * GST_RATE);
   const shippingInr =
-    coupon?.type === "shipping" && shippingMethod === "express"
+    globalCoupon?.type === "shipping" && shippingMethod === "express"
       ? 0
       : SHIPPING_RATES_INR[shippingMethod];
   const totalInr = taxableInr + gstInr + shippingInr;
 
   return {
-    couponCode: coupon ? normalizedCoupon : null,
+    couponCode: activeCode,
     subtotalInr,
     discountInr,
     gstInr,
