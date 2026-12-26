@@ -1,6 +1,9 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import type { Category, Product } from "@/types";
+import { apiFetch } from "@/lib/api";
 import { CATEGORIES } from "@/lib/data";
 import { CategoryTile } from "@/components/CategoryTile";
 import { SectionHeading } from "@/components/SectionHeading";
@@ -14,20 +17,64 @@ const CATEGORY_ROUTE_MAP: Record<string, string> = {
   Workspaces: "/products?category=Audio+%26+Tech",
 };
 
+function computeCategoryCounts(products: Product[]): Category[] {
+  const audio = products.filter(
+    (p) =>
+      p.category === "Audio & Electronics" ||
+      /headphone|speaker/i.test(p.title),
+  ).length;
+  const wearables = products.filter((p) => /watch/i.test(p.title)).length;
+  const kitchen = products.filter((p) => /kettle|bowl/i.test(p.title)).length;
+  const decor = products.filter(
+    (p) => p.category === "Home & Kitchen" && !/kettle/i.test(p.title),
+  ).length;
+  const travel = products.filter((p) =>
+    /pack|sneaker|duffel/i.test(p.title),
+  ).length;
+  const workspaces = products.filter((p) =>
+    /keyboard|speaker|headphone/i.test(p.title),
+  ).length;
+
+  const counts: Record<string, number> = {
+    Audio: audio,
+    Wearables: wearables,
+    Kitchen: kitchen,
+    "Home Decor": decor,
+    "Travel Gear": travel,
+    Workspaces: workspaces,
+  };
+
+  return CATEGORIES.map((c) => ({
+    ...c,
+    items: counts[c.name] ?? c.items,
+  }));
+}
+
 /** Catalogue index: 6-up grid, 3-up tablet, 2-up mobile. */
 export function CatalogueIndex() {
   const router = useRouter();
+  const [categories, setCategories] = useState<Category[]>(CATEGORIES);
+
+  useEffect(() => {
+    apiFetch<{ items: Product[] }>("/api/products?pageSize=50")
+      .then((res) => {
+        if (Array.isArray(res.items) && res.items.length > 0) {
+          setCategories(computeCategoryCounts(res.items));
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   return (
-    <section className="flex flex-col gap-2">
+    <section className="flex flex-col gap-3">
       <SectionHeading
         title="Shop by category"
         action="All categories"
         size="sm"
         onAction={() => router.push("/products")}
       />
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-        {CATEGORIES.map((category, i) => (
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        {categories.map((category, i) => (
           <CategoryTile
             key={category.id}
             category={category}

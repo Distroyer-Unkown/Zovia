@@ -1,6 +1,12 @@
 "use client";
 
-import { motion, useScroll, useSpring } from "framer-motion";
+import {
+  motion,
+  useScroll,
+  useSpring,
+  useTransform,
+  type MotionValue,
+} from "framer-motion";
 import { usePrefersReducedMotion } from "@/lib/motion";
 import { Check, Globe, Shield, Shipping } from "./icons";
 
@@ -101,10 +107,22 @@ export function StudioMarquee() {
 
 /**
  * Floating layered glassmorphic cards on the right side of the Hero stage,
- * echoing multi-layer studio depth without obscuring the primary headline.
+ * echoing multi-layer studio depth with interactive cursor parallax.
  */
-export function FloatingHeroLayers() {
+export function FloatingHeroLayers({
+  parallaxX,
+  parallaxY,
+}: {
+  parallaxX?: MotionValue<number>;
+  parallaxY?: MotionValue<number>;
+}) {
   const reduced = usePrefersReducedMotion();
+  const fallbackX = useSpring(0, { stiffness: 120, damping: 20 });
+  const fallbackY = useSpring(0, { stiffness: 120, damping: 20 });
+  const px = parallaxX ?? fallbackX;
+  const py = parallaxY ?? fallbackY;
+  const inverseX = useTransform(px, (v) => -v * 0.7);
+  const inverseY = useTransform(py, (v) => -v * 0.7);
 
   return (
     <div
@@ -112,6 +130,7 @@ export function FloatingHeroLayers() {
       className="pointer-events-none relative hidden h-full w-72 shrink-0 flex-col justify-center gap-3.5 lg:flex"
     >
       <motion.div
+        style={reduced ? undefined : { x: px, y: py }}
         initial={reduced ? undefined : { opacity: 0, y: 18 }}
         animate={
           reduced
@@ -148,6 +167,7 @@ export function FloatingHeroLayers() {
       </motion.div>
 
       <motion.div
+        style={reduced ? undefined : { x: inverseX, y: inverseY }}
         initial={reduced ? undefined : { opacity: 0, y: 18 }}
         animate={
           reduced

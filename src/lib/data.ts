@@ -172,12 +172,12 @@ export const SPOTLIGHTS: Spotlight[] = [
 ];
 
 export const CATEGORIES: Category[] = [
-  { id: "c1", name: "Audio", items: 840, icon: "audio" },
-  { id: "c2", name: "Wearables", items: 520, icon: "wearable" },
-  { id: "c3", name: "Kitchen", items: 1120, icon: "kitchen" },
-  { id: "c4", name: "Home Decor", items: 960, icon: "decor" },
-  { id: "c5", name: "Travel Gear", items: 430, icon: "travel" },
-  { id: "c6", name: "Workspaces", items: 675, icon: "workspace" },
+  { id: "c1", name: "Audio", items: 4, icon: "audio" },
+  { id: "c2", name: "Wearables", items: 1, icon: "wearable" },
+  { id: "c3", name: "Kitchen", items: 1, icon: "kitchen" },
+  { id: "c4", name: "Home Decor", items: 1, icon: "decor" },
+  { id: "c5", name: "Travel Gear", items: 2, icon: "travel" },
+  { id: "c6", name: "Workspaces", items: 3, icon: "workspace" },
 ];
 
 export const CATALOG_PRODUCTS: Product[] = [

@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useMotionValue, useSpring } from "framer-motion";
 import { HERO_SLIDES } from "@/lib/data";
 import { cn } from "@/lib/cn";
 import { EASE_SURFACE, DUR, usePrefersReducedMotion } from "@/lib/motion";
@@ -37,6 +37,26 @@ export function Hero() {
   const [hovered, setHovered] = useState(false);
   const dirRef = useRef(1);
 
+  const rawX = useMotionValue(0);
+  const rawY = useMotionValue(0);
+  const parallaxX = useSpring(rawX, { stiffness: 120, damping: 20 });
+  const parallaxY = useSpring(rawY, { stiffness: 120, damping: 20 });
+
+  function handleMouseMove(e: MouseEvent<HTMLElement>) {
+    if (reduced) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const nx = (e.clientX - rect.left) / rect.width - 0.5;
+    const ny = (e.clientY - rect.top) / rect.height - 0.5;
+    rawX.set(nx * 18);
+    rawY.set(ny * 14);
+  }
+
+  function handleMouseLeave() {
+    setHovered(false);
+    rawX.set(0);
+    rawY.set(0);
+  }
+
   const count = HERO_SLIDES.length;
 
   useEffect(() => {
@@ -66,7 +86,8 @@ export function Hero() {
       id="hero"
       aria-label="Featured editorial offers"
       onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
+      onMouseMove={handleMouseMove}
+      onMouseLeave={handleMouseLeave}
     >
       <div className="relative overflow-hidden rounded-card border border-outline-variant/70 bg-ink shadow-base">
         {/* Slide stage */}
@@ -174,7 +195,7 @@ export function Hero() {
                   </div>
                 </div>
 
-                <FloatingHeroLayers />
+                <FloatingHeroLayers parallaxX={parallaxX} parallaxY={parallaxY} />
               </div>
             </motion.div>
           </AnimatePresence>
