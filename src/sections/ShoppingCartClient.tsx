@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { apiFetch, emitZoviaSync } from "@/lib/api";
 import { useCurrency } from "@/lib/currency";
 import { cn } from "@/lib/cn";
@@ -50,7 +51,147 @@ const INITIAL_ITEMS: CartItem[] = [
   },
 ];
 
+const HOLD_DURATION_MS = 3000;
+
+function HoldToCheckoutButton({ onComplete }: { onComplete: () => void }) {
+  const [holding, setHolding] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [completed, setCompleted] = useState(false);
+  const rafRef = useRef<number | null>(null);
+  const startTimeRef = useRef<number>(0);
+  const completedRef = useRef(false);
+
+  function cancelHold() {
+    if (completedRef.current) return;
+    setHolding(false);
+    if (rafRef.current !== null) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+    setProgress(0);
+  }
+
+  function startHold() {
+    if (completedRef.current || holding) return;
+    setHolding(true);
+    startTimeRef.current = performance.now();
+
+    const tick = (now: number) => {
+      const elapsed = now - startTimeRef.current;
+      const next = Math.min(1, elapsed / HOLD_DURATION_MS);
+      setProgress(next);
+
+      if (next >= 1) {
+        completedRef.current = true;
+        setCompleted(true);
+        setHolding(false);
+        rafRef.current = null;
+        onComplete();
+        return;
+      }
+      rafRef.current = requestAnimationFrame(tick);
+    };
+
+    rafRef.current = requestAnimationFrame(tick);
+  }
+
+  useEffect(() => {
+    return () => {
+      if (rafRef.current !== null) {
+        cancelAnimationFrame(rafRef.current);
+      }
+    };
+  }, []);
+
+  const secondsLeft = Math.max(
+    0,
+    (HOLD_DURATION_MS * (1 - progress)) / 1000,
+  ).toFixed(1);
+
+  const labelText = completed
+    ? "Opening checkout…"
+    : holding
+      ? `Hold to confirm · ${secondsLeft}s`
+      : "Hold 3s to checkout";
+
+  return (
+    <button
+      type="button"
+      onPointerDown={(e) => {
+        if (e.button !== 0 && e.pointerType === "mouse") return;
+        e.currentTarget.setPointerCapture?.(e.pointerId);
+        startHold();
+      }}
+      onPointerUp={cancelHold}
+      onPointerCancel={cancelHold}
+      onPointerLeave={cancelHold}
+      onKeyDown={(e) => {
+        if ((e.key === " " || e.key === "Enter") && !e.repeat) {
+          e.preventDefault();
+          startHold();
+        }
+      }}
+      onKeyUp={(e) => {
+        if (e.key === " " || e.key === "Enter") {
+          cancelHold();
+        }
+      }}
+      aria-label="Hold for 3 seconds to proceed to checkout"
+      className={cn(
+        "relative inline-flex w-full select-none touch-none items-center justify-center overflow-hidden rounded-full border-2 border-primary bg-primary-tint/35 px-6 py-3.5 text-sm font-semibold shadow-base transition-transform duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50",
+        holding && !completed ? "scale-[0.985]" : "hover:bg-primary-tint/55",
+      )}
+    >
+      {/* Fluid fill layer */}
+      <span
+        aria-hidden="true"
+        className={cn(
+          "pointer-events-none absolute inset-y-0 left-0 bg-primary",
+          !holding && !completed && "transition-[width] duration-300 ease-out",
+        )}
+        style={{ width: `${progress * 100}%` }}
+      >
+        {/* Subtle liquid wave edge while filling */}
+        {progress > 0 && progress < 1 && (
+          <svg
+            viewBox="0 0 24 100"
+            preserveAspectRatio="none"
+            className="absolute -right-3 top-0 h-full w-4 text-primary"
+          >
+            <path
+              d="M0,0 Q12,25 4,50 T0,100 L0,100 L0,0 Z"
+              fill="currentColor"
+            />
+          </svg>
+        )}
+      </span>
+
+      {/* Base ink/primary text */}
+      <span className="relative z-10 inline-flex items-center gap-2 text-primary">
+        <span>{labelText}</span>
+        <ArrowRight className="h-4 w-4" />
+      </span>
+
+      {/* White text revealed inside the filled fluid */}
+      <span
+        aria-hidden="true"
+        className={cn(
+          "pointer-events-none absolute inset-0 z-20 inline-flex items-center justify-center gap-2 text-surface",
+          !holding && !completed && "transition-[clip-path] duration-300 ease-out",
+        )}
+        style={{
+          clipPath: `inset(0 ${Math.max(0, 100 - progress * 100)}% 0 0)`,
+        }}
+      >
+        <span>{labelText}</span>
+        <ArrowRight className="h-4 w-4" />
+      </span>
+    </button>
+  );
+}
+
 export function ShoppingCartClient() {
+  const router = useRouter();
   const { toast } = useToast();
   const { formatPrice } = useCurrency();
 
@@ -371,13 +512,7 @@ export function ShoppingCartClient() {
               </span>
             </div>
 
-            <Link
-              href="/checkout"
-              className="inline-flex w-full items-center justify-center gap-2 rounded-input bg-primary px-6 py-3.5 text-sm font-semibold text-surface shadow-base transition-colors hover:bg-primary-container"
-            >
-              <span>Proceed to checkout</span>
-              <ArrowRight className="h-4 w-4" />
-            </Link>
+            <HoldToCheckoutButton onComplete={() => router.push("/checkout")} />
           </aside>
         </div>
       )}
