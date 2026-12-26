@@ -85,6 +85,7 @@ interface CreateProductBody {
   priceInr?: number;
   category?: CatalogCategory;
   description?: string;
+  image?: string;
 }
 
 export async function POST(req: Request) {
@@ -112,7 +113,7 @@ export async function POST(req: Request) {
       rating: 5.0,
       reviews: 1,
       tag: { kind: "free-ship" },
-      image: "/images/product-headphones.svg",
+      image: body.image?.trim() || "/images/product-headphones.svg",
       imageAlt: title,
       category: body.category ?? "Audio & Electronics",
       region: "India",

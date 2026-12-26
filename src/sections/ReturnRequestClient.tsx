@@ -22,7 +22,10 @@ export function ReturnRequestClient() {
     "Ordered Deep Navy Standard Wireless, but box arrived with Obsidian Matte colorway.",
   );
   const [refundMethod, setRefundMethod] = useState<RefundMethod>("upi");
-  const [files, setFiles] = useState<string[]>([]);
+  const [uploadedPhotos, setUploadedPhotos] = useState<
+    Array<{ name: string; url: string }>
+  >([]);
+  const [uploadingPhotos, setUploadingPhotos] = useState(false);
   const [returnId, setReturnId] = useState("RET-77210");
   const [refundAmountInr, setRefundAmountInr] = useState(12499);
   const [pickupWindow, setPickupWindow] = useState(
@@ -243,34 +246,86 @@ export function ReturnRequestClient() {
               <label className="flex cursor-pointer flex-col items-center rounded-card border-2 border-dashed border-outline-variant bg-background/60 p-6 text-center transition-colors hover:border-primary">
                 <Returns className="h-7 w-7 text-primary" />
                 <p className="mt-2 text-sm text-ink">
-                  Drag &amp; drop product or packaging photos, or{" "}
-                  <span className="font-semibold text-primary underline">
-                    browse files
-                  </span>
+                  {uploadingPhotos ? (
+                    "Uploading photos to Supabase Storage…"
+                  ) : (
+                    <>
+                      Drag &amp; drop product or packaging photos, or{" "}
+                      <span className="font-semibold text-primary underline">
+                        browse files
+                      </span>
+                    </>
+                  )}
                 </p>
                 <p className="mt-0.5 text-xs text-variant">
-                  PNG, JPG up to 10 MB
+                  PNG, JPG, WebP up to 10 MB
                 </p>
                 <input
                   type="file"
-                  accept="image/*"
+                  accept="image/png,image/jpeg,image/webp,image/svg+xml"
                   multiple
                   className="sr-only"
-                  onChange={(e) => {
-                    const list = Array.from(e.target.files ?? []).map(
-                      (f) => f.name,
-                    );
-                    setFiles(list);
-                    if (list.length > 0) {
-                      toast(`Attached ${list.length} photo(s)`);
+                  onChange={async (e) => {
+                    const selected = Array.from(e.target.files ?? []);
+                    if (selected.length === 0) return;
+                    setUploadingPhotos(true);
+                    try {
+                      const results: Array<{ name: string; url: string }> = [];
+                      for (const file of selected) {
+                        const fd = new FormData();
+                        fd.append("file", file);
+                        fd.append("folder", "returns");
+                        const r = await fetch("/api/uploads", {
+                          method: "POST",
+                          body: fd,
+                        });
+                        const json = (await r.json()) as {
+                          ok: boolean;
+                          data?: { url: string; name: string };
+                          error?: { message: string };
+                        };
+                        if (!r.ok || !json.ok || !json.data) {
+                          throw new Error(
+                            json.error?.message ?? "Upload failed",
+                          );
+                        }
+                        results.push({
+                          name: json.data.name,
+                          url: json.data.url,
+                        });
+                      }
+                      setUploadedPhotos((prev) => [...prev, ...results]);
+                      toast(`Uploaded ${results.length} photo(s)`);
+                    } catch (err) {
+                      toast(
+                        err instanceof Error ? err.message : "Upload failed",
+                      );
+                    } finally {
+                      setUploadingPhotos(false);
                     }
                   }}
                 />
               </label>
-              {files.length > 0 && (
-                <p className="text-xs font-medium text-primary">
-                  Attached: {files.join(", ")}
-                </p>
+              {uploadedPhotos.length > 0 && (
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {uploadedPhotos.map((photo, idx) => (
+                    <div
+                      key={`${photo.url}-${idx}`}
+                      className="flex items-center gap-2 rounded-input border border-outline-variant bg-surface px-2.5 py-1.5 text-xs text-ink"
+                    >
+                      <Image
+                        src={photo.url}
+                        alt={photo.name}
+                        width={24}
+                        height={24}
+                        className="h-6 w-6 rounded object-cover"
+                      />
+                      <span className="max-w-[140px] truncate">
+                        {photo.name}
+                      </span>
+                    </div>
+                  ))}
+                </div>
               )}
             </div>
 

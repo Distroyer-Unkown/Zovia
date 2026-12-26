@@ -60,6 +60,8 @@ export function SellerDashboardClient() {
   const [commissionPct, setCommissionPct] = useState("3.5%");
   const [newTitle, setNewTitle] = useState("");
   const [newPrice, setNewPrice] = useState("");
+  const [newImageUrl, setNewImageUrl] = useState("");
+  const [uploadingImage, setUploadingImage] = useState(false);
 
   useEffect(() => {
     apiFetch<{
@@ -132,6 +134,7 @@ export function SellerDashboardClient() {
         body: JSON.stringify({
           title: newTitle.trim(),
           priceInr: Number(newPrice || 4999),
+          image: newImageUrl || undefined,
         }),
       });
       setCatalogItems((prev) => [res.product, ...prev]);
@@ -139,6 +142,7 @@ export function SellerDashboardClient() {
       toast(`Added "${newTitle.trim()}" to your catalog`);
       setNewTitle("");
       setNewPrice("");
+      setNewImageUrl("");
       setShowAddForm(false);
     } catch (err) {
       toast(err instanceof Error ? err.message : "Could not publish listing.");
@@ -240,11 +244,52 @@ export function SellerDashboardClient() {
                 className="rounded-input border border-outline-variant bg-surface px-3 py-2 font-mono text-sm text-ink focus:border-primary focus:outline-none"
               />
             </label>
+            <label className="flex flex-col gap-1 sm:col-span-9">
+              <span className="text-xs font-semibold text-ink">
+                Product Image (optional — uploaded to Supabase Storage)
+              </span>
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  setUploadingImage(true);
+                  try {
+                    const fd = new FormData();
+                    fd.append("file", file);
+                    fd.append("folder", "products");
+                    const r = await fetch("/api/uploads", {
+                      method: "POST",
+                      body: fd,
+                    });
+                    const json = (await r.json()) as {
+                      ok: boolean;
+                      data?: { url: string };
+                      error?: { message: string };
+                    };
+                    if (!r.ok || !json.ok || !json.data) {
+                      throw new Error(json.error?.message ?? "Upload failed");
+                    }
+                    setNewImageUrl(json.data.url);
+                    toast(`Uploaded ${file.name}`);
+                  } catch (err) {
+                    toast(
+                      err instanceof Error ? err.message : "Image upload failed",
+                    );
+                  } finally {
+                    setUploadingImage(false);
+                  }
+                }}
+                className="rounded-input border border-outline-variant bg-surface px-3 py-1.5 text-xs text-ink file:mr-3 file:rounded-md file:border-0 file:bg-primary-tint file:px-3 file:py-1 file:text-xs file:font-semibold file:text-primary"
+              />
+            </label>
             <button
               type="submit"
-              className="rounded-input bg-primary px-4 py-2 text-sm font-semibold text-surface transition-colors hover:bg-primary-container sm:col-span-3"
+              disabled={uploadingImage}
+              className="rounded-input bg-primary px-4 py-2 text-sm font-semibold text-surface transition-colors hover:bg-primary-container disabled:opacity-60 sm:col-span-3"
             >
-              Publish Listing
+              {uploadingImage ? "Uploading…" : "Publish Listing"}
             </button>
           </form>
         )}
