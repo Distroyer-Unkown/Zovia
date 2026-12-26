@@ -163,7 +163,7 @@ export function Header() {
             label={`Wishlist, ${wishlistCount ?? 0} items`}
             badge={wishlistCount === null ? "·" : String(wishlistCount)}
           >
-            <Heart className="h-5 w-5" />
+            <Heart className="h-[22px] w-[22px]" />
           </WishlistButton>
 
           {/* Cart — opens instant slide-over drawer */}
@@ -171,7 +171,7 @@ export function Header() {
             type="button"
             onClick={openCartDrawer}
             aria-label={`Shopping cart, ${cartCount ?? 0} items`}
-            className="relative inline-flex items-center gap-1.5 rounded-input bg-primary-tint px-3 py-2 text-on-primary-tint transition-colors duration-150 hover:bg-primary/15"
+            className="relative inline-flex h-9 items-center gap-1.5 rounded-full bg-primary-tint px-3 text-on-primary-tint transition-colors duration-150 hover:bg-primary/15 sm:h-10"
           >
             <Cart className="h-5 w-5" />
             <span className="text-sm font-semibold tabular-nums">

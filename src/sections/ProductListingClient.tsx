@@ -87,6 +87,7 @@ export function ProductListingClient() {
   ]);
   const [sortBy, setSortBy] = useState<SortOption>("featured");
   const [page, setPage] = useState<number>(1);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
   useEffect(() => {
     if (initialCategoryParam) {
@@ -288,12 +289,30 @@ export function ProductListingClient() {
         </div>
       </div>
 
+      {/* Mobile Filters Toggle — keeps products immediately visible at top */}
+      <div className="flex items-center justify-between gap-3 lg:hidden">
+        <button
+          type="button"
+          onClick={() => setMobileFiltersOpen((v) => !v)}
+          aria-expanded={mobileFiltersOpen}
+          className="inline-flex items-center gap-2 rounded-full border border-outline-variant bg-surface px-4 py-2 text-xs font-semibold text-ink shadow-base transition-colors hover:border-primary"
+        >
+          <span>{mobileFiltersOpen ? "Hide Filters" : "Filters & Categories"}</span>
+        </button>
+        <span className="text-xs text-variant">
+          {filteredProducts.length} products
+        </span>
+      </div>
+
       {/* Main 12-col Grid */}
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
         {/* Filter Sidebar */}
         <aside
           aria-label="Catalog filters"
-          className="flex flex-col gap-5 rounded-card border border-outline-variant/70 bg-surface p-5 shadow-base lg:col-span-3"
+          className={cn(
+            "flex-col gap-5 rounded-card border border-outline-variant/70 bg-surface p-5 shadow-base lg:col-span-3 lg:flex",
+            mobileFiltersOpen ? "flex" : "hidden",
+          )}
         >
           <div className="flex items-center justify-between">
             <h2 className="font-display text-lg font-medium text-ink">

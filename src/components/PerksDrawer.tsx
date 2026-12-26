@@ -51,7 +51,7 @@ export function PerksDrawer({ onOpenCoupons, className }: PerksDrawerProps) {
     <aside
       aria-label="Marketplace dispatch"
       className={cn(
-        "group fixed right-0 bottom-6 z-40 flex items-center sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2",
+        "group fixed right-0 bottom-20 z-40 flex items-center sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2",
         className,
       )}
     >

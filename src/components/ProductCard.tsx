@@ -70,7 +70,7 @@ export function ProductCard({
     >
       <div className="group flex h-full flex-col overflow-hidden rounded-card border border-outline-variant/60 bg-surface shadow-base transition-all duration-200 ease-[var(--ease-surface)] hover:-translate-y-1 hover:shadow-lift">
         {/* Media */}
-        <div className="relative aspect-square overflow-hidden bg-seafoam/40">
+        <div className="relative aspect-[4/5] overflow-hidden bg-seafoam/40 sm:aspect-square">
           {!loaded && <div className="shimmer absolute inset-0" aria-hidden />}
           <Link href={`/products/${product.id}`} className="block h-full w-full">
             <Image
@@ -157,14 +157,14 @@ export function ProductCard({
         </div>
 
         {/* Body */}
-        <div className="flex flex-1 flex-col gap-1.5 p-4">
-          <div className="flex items-center justify-between gap-2">
-            <span className="font-mono text-[11px] tracking-[0.14em] text-variant">
+        <div className="flex flex-1 flex-col gap-1 p-2.5 sm:gap-1.5 sm:p-4">
+          <div className="flex items-center justify-between gap-1.5">
+            <span className="truncate font-mono text-[10px] tracking-[0.12em] text-variant sm:text-[11px]">
               {product.location}
             </span>
             <RatingBadge rating={product.rating} reviews={product.reviews} />
           </div>
-          <h3 className="font-display text-lg leading-snug text-ink">
+          <h3 className="line-clamp-2 font-display text-sm leading-snug text-ink sm:text-lg">
             <Link
               href={`/products/${product.id}`}
               className="transition-colors hover:text-primary"
@@ -172,11 +172,17 @@ export function ProductCard({
               {product.title}
             </Link>
           </h3>
-          <p className="text-xs text-variant">by {product.maker}</p>
+          <p className="truncate text-[11px] text-variant sm:text-xs">
+            by {product.maker}
+          </p>
 
-          <div className="mt-auto flex items-center justify-between gap-3 pt-3">
-            <Price inr={product.priceInr} className="text-base" />
-            {product.tag && <DealBadge tag={product.tag} />}
+          <div className="mt-auto flex items-center justify-between gap-2 pt-2 sm:gap-3 sm:pt-3">
+            <Price inr={product.priceInr} className="text-sm sm:text-base" />
+            {product.tag && (
+              <span className="hidden sm:inline-flex">
+                <DealBadge tag={product.tag} />
+              </span>
+            )}
           </div>
 
           <button
@@ -206,7 +212,7 @@ export function ProductCard({
               }
             }}
             aria-label={`Add ${product.title} to cart`}
-            className="mt-3 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-input border border-outline-variant bg-surface text-xs font-semibold text-ink transition-all duration-150 hover:border-primary hover:bg-primary hover:text-surface active:scale-[0.99] disabled:opacity-60"
+            className="mt-2.5 inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-full border border-outline-variant bg-surface text-[11px] font-semibold text-ink transition-all duration-150 hover:border-primary hover:bg-primary hover:text-surface active:scale-[0.99] disabled:opacity-60 sm:mt-3 sm:h-9 sm:text-xs"
           >
             <Cart className="h-4 w-4" />
             {adding ? "Adding…" : "Add to cart"}

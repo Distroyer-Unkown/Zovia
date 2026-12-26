@@ -54,22 +54,55 @@ export function ThemeToggleSlider({ className }: { className?: string }) {
   const isDark = theme === "dark";
 
   return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={isDark}
-      aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
-      title={isDark ? "Switch to light mode" : "Switch to dark mode"}
-      onClick={toggleTheme}
-      className={cn(
-        "group relative inline-flex h-9 w-[74px] shrink-0 cursor-pointer items-center rounded-full p-1 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60",
-        "backdrop-blur-md",
-        isDark
-          ? "border border-white/20 bg-gradient-to-b from-[#1a222b]/85 to-[#0b1016]/90 shadow-[inset_0_1px_1px_rgba(255,255,255,0.16),inset_0_-2px_6px_rgba(0,0,0,0.65),0_6px_18px_rgba(0,0,0,0.35)]"
-          : "border border-white/80 bg-gradient-to-b from-white/75 to-[#d8e0e6]/70 shadow-[inset_0_1px_2px_rgba(255,255,255,0.95),inset_0_-2px_6px_rgba(15,23,42,0.12),0_4px_14px_rgba(15,23,42,0.10)]",
-        className,
-      )}
-    >
+    <>
+      {/* Compact circular glass button on mobile (<640px) so it never overlaps the logo */}
+      <button
+        type="button"
+        role="switch"
+        aria-checked={isDark}
+        aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+        title={isDark ? "Switch to light mode" : "Switch to dark mode"}
+        onClick={toggleTheme}
+        className={cn(
+          "inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full backdrop-blur-md transition-all duration-300 sm:hidden",
+          isDark
+            ? "border border-white/20 bg-gradient-to-b from-[#1a222b]/85 to-[#0b1016]/90 text-white shadow-base"
+            : "border border-white/80 bg-gradient-to-b from-white/80 to-[#d8e0e6]/75 text-[#18212b] shadow-base",
+          className,
+        )}
+      >
+        {isDark ? (
+          <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor">
+            <path d="M20.354 15.354A9 9 0 0 1 8.646 3.646 9.003 9.003 0 0 0 12 21a9.003 9.003 0 0 0 8.354-5.646Z" />
+          </svg>
+        ) : (
+          <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.1">
+            <circle cx="12" cy="12" r="4" fill="currentColor" />
+            <path
+              d="M12 2.5v2.2M12 19.3v2.2M5.28 5.28l1.55 1.55M17.17 17.17l1.55 1.55M2.5 12h2.2M19.3 12h2.2M6.83 17.17l-1.55 1.55M18.72 5.28l-1.55 1.55"
+              strokeLinecap="round"
+            />
+          </svg>
+        )}
+      </button>
+
+      {/* Full liquid-glass Day/Night slider on sm+ */}
+      <button
+        type="button"
+        role="switch"
+        aria-checked={isDark}
+        aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+        title={isDark ? "Switch to light mode" : "Switch to dark mode"}
+        onClick={toggleTheme}
+        className={cn(
+          "group relative hidden h-9 w-[74px] shrink-0 cursor-pointer items-center rounded-full p-1 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 sm:inline-flex",
+          "backdrop-blur-md",
+          isDark
+            ? "border border-white/20 bg-gradient-to-b from-[#1a222b]/85 to-[#0b1016]/90 shadow-[inset_0_1px_1px_rgba(255,255,255,0.16),inset_0_-2px_6px_rgba(0,0,0,0.65),0_6px_18px_rgba(0,0,0,0.35)]"
+            : "border border-white/80 bg-gradient-to-b from-white/75 to-[#d8e0e6]/70 shadow-[inset_0_1px_2px_rgba(255,255,255,0.95),inset_0_-2px_6px_rgba(15,23,42,0.12),0_4px_14px_rgba(15,23,42,0.10)]",
+          className,
+        )}
+      >
       {/* Subtle refractive track sheen */}
       <span
         aria-hidden="true"
@@ -143,5 +176,6 @@ export function ThemeToggleSlider({ className }: { className?: string }) {
         )}
       </span>
     </button>
+    </>
   );
 }

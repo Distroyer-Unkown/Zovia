@@ -91,7 +91,7 @@ export function Hero() {
     >
       <div className="relative overflow-hidden rounded-card border border-outline-variant/70 bg-ink shadow-base">
         {/* Slide stage */}
-        <div className="relative min-h-[24rem] overflow-hidden sm:min-h-[26rem]">
+        <div className="relative min-h-[26.5rem] overflow-hidden sm:min-h-[27rem]">
           <AnimatePresence initial={false} mode="wait">
             <motion.div
               key={slide.id}
@@ -127,13 +127,13 @@ export function Hero() {
               />
 
               {/* Content */}
-              <div className="absolute inset-0 flex items-center justify-between gap-8 p-6 sm:p-8 lg:p-12 lg:py-16">
-                <div className="flex flex-col justify-center gap-5">
+              <div className="absolute inset-0 flex items-center justify-between gap-6 p-5 sm:gap-8 sm:p-8 lg:p-12 lg:py-16">
+                <div className="flex flex-col justify-center gap-3.5 sm:gap-5">
                   <button
                     type="button"
                     onClick={copyCode}
                     className={cn(
-                      "inline-flex w-fit items-center gap-1.5 rounded-sm px-2.5 py-1 font-mono text-[11px] tracking-[0.18em] transition-colors",
+                      "inline-flex w-fit items-center gap-1.5 rounded-full px-3 py-1 font-mono text-[11px] tracking-[0.16em] transition-colors",
                       slide.codeTone === "primary"
                         ? "bg-primary text-surface hover:bg-primary-container"
                         : "bg-success-container text-success hover:opacity-90",
@@ -143,7 +143,7 @@ export function Hero() {
                     CODE: {slide.code}
                   </button>
 
-                  <div className="flex max-w-xl flex-col gap-4">
+                  <div className="flex max-w-xl flex-col gap-2.5 sm:gap-4">
                     <motion.h1
                       key={slide.id}
                       initial={
@@ -156,7 +156,7 @@ export function Hero() {
                         duration: reduced ? DUR.state : DUR.surface,
                         ease: EASE_SURFACE,
                       }}
-                      className="font-display text-4xl leading-[1.05] text-surface sm:text-5xl lg:text-[3.2rem]"
+                      className="font-display text-[1.75rem] leading-[1.12] text-white sm:text-5xl sm:leading-[1.05] lg:text-[3.2rem]"
                     >
                       {slide.headlineLead}
                       <em className="italic underline decoration-mist underline-offset-4">
@@ -164,12 +164,12 @@ export function Hero() {
                       </em>
                       {slide.headlineTail}
                     </motion.h1>
-                    <p className="max-w-prose text-base leading-relaxed text-surface/90">
+                    <p className="max-w-prose text-sm leading-relaxed text-white/90 sm:text-base">
                       {slide.copy}
                     </p>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-3 pt-2">
+                  <div className="flex flex-wrap items-center gap-2.5 pt-1 sm:gap-3 sm:pt-2">
                     <button
                       type="button"
                       onClick={() =>
@@ -179,7 +179,7 @@ export function Hero() {
                             : "/products",
                         )
                       }
-                      className="inline-flex items-center justify-center gap-2 rounded-input bg-primary px-5 py-2.5 text-sm font-semibold text-surface shadow-base transition-all hover:-translate-y-0.5 hover:bg-primary-container active:translate-y-0"
+                      className="inline-flex items-center justify-center gap-2 rounded-full bg-primary px-5 py-2.5 text-xs font-semibold text-surface shadow-base transition-all hover:-translate-y-0.5 hover:bg-primary-container active:translate-y-0 sm:text-sm"
                     >
                       <span>{slide.cta}</span>
                       <ArrowRight className="h-4 w-4" />
@@ -187,9 +187,9 @@ export function Hero() {
                     <button
                       type="button"
                       onClick={copyCode}
-                      className="inline-flex items-center gap-1.5 rounded-input bg-surface/95 px-4 py-2.5 text-sm font-medium text-ink transition-colors hover:bg-surface"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-white/95 px-4 py-2.5 text-xs font-medium text-[#2c3e50] transition-colors hover:bg-white sm:text-sm"
                     >
-                      <Offer className="h-4 w-4 text-primary" />
+                      <Offer className="h-4 w-4 text-[#007a8e]" />
                       View coupons (2)
                     </button>
                   </div>

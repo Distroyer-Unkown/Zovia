@@ -44,7 +44,7 @@ export function CountryCurrencyDropdown({
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={`Change country and currency, currently ${country.region} ${currency}`}
-        className="flex h-11 items-center gap-1.5 rounded-pill border border-outline-variant bg-surface px-3 text-xs font-medium text-ink transition-colors duration-150 hover:border-primary"
+        className="flex h-9 items-center gap-1 rounded-full border border-outline-variant bg-surface px-2 text-[11px] font-medium text-ink transition-colors duration-150 hover:border-primary sm:h-10 sm:gap-1.5 sm:px-3 sm:text-xs"
       >
         <span className="font-mono tabular-nums tracking-tight">
           {country.label}-{symbol} {currency}

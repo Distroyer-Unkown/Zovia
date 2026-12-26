@@ -60,6 +60,7 @@ export function SellerDashboardClient() {
   const { toast } = useToast();
   const { formatPrice } = useCurrency();
 
+  const [activeTab, setActiveTab] = useState<"overview" | "catalog" | "coupons">("overview");
   const [showAddForm, setShowAddForm] = useState(false);
   const [activeProducts, setActiveProducts] = useState(48);
   const [catalogItems, setCatalogItems] = useState<
@@ -233,7 +234,7 @@ export function SellerDashboardClient() {
           <button
             type="button"
             onClick={() => setShowAddForm((prev) => !prev)}
-            className="rounded-input bg-primary px-5 py-2.5 text-sm font-semibold text-surface transition-colors hover:bg-primary-container"
+            className="rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-surface transition-colors hover:bg-primary-container"
           >
             {showAddForm ? "Close form" : "+ Add new product"}
           </button>
@@ -322,7 +323,7 @@ export function SellerDashboardClient() {
         )}
 
         {/* KPI Metrics */}
-        <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <section className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           <article className="rounded-card border border-outline-variant bg-surface p-5 shadow-base">
             <span className="text-xs text-variant">30-Day Revenue</span>
             <p className="mt-1 font-display text-3xl font-semibold tabular-nums text-ink">
@@ -364,7 +365,42 @@ export function SellerDashboardClient() {
           </article>
         </section>
 
+        {/* Minimalist Tab Switcher */}
+        <div
+          role="tablist"
+          aria-label="Seller dashboard sections"
+          className="inline-flex w-full max-w-md rounded-full border border-outline-variant bg-surface p-1 shadow-base"
+        >
+          {(
+            [
+              { id: "overview", label: "Orders & Plan" },
+              { id: "catalog", label: `Catalog (${catalogItems.length})` },
+              { id: "coupons", label: `Coupons (${sellerCoupons.length})` },
+            ] as const
+          ).map((t) => {
+            const active = activeTab === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setActiveTab(t.id)}
+                className={cn(
+                  "flex-1 rounded-full px-3 py-2 text-xs font-semibold transition-colors",
+                  active
+                    ? "bg-primary text-surface"
+                    : "text-variant hover:text-ink",
+                )}
+              >
+                {t.label}
+              </button>
+            );
+          })}
+        </div>
+
         {/* Orders & Subscription Split */}
+        {activeTab === "overview" && (
         <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
           <section className="overflow-x-auto rounded-card border border-outline-variant bg-surface p-6 shadow-base lg:col-span-8">
             <h2 className="mb-4 font-display text-2xl text-ink">
@@ -424,15 +460,16 @@ export function SellerDashboardClient() {
             </div>
             <Link
               href="/sell"
-              className="w-full rounded-input border border-outline-variant py-2.5 text-center text-xs font-semibold text-ink transition-colors hover:border-primary"
+              className="w-full rounded-full border border-outline-variant py-2.5 text-center text-xs font-semibold text-ink transition-colors hover:border-primary"
             >
               Manage subscription plan
             </Link>
           </aside>
         </div>
+        )}
 
         {/* Catalog Inventory Management */}
-        {catalogItems.length > 0 && (
+        {activeTab === "catalog" && catalogItems.length > 0 && (
           <section className="rounded-card border border-outline-variant bg-surface p-6 shadow-base">
             <h2 className="mb-4 font-display text-2xl text-ink">
               Catalog Inventory ({catalogItems.length})
@@ -503,6 +540,7 @@ export function SellerDashboardClient() {
         )}
 
         {/* Seller-Scoped Promo Coupons */}
+        {activeTab === "coupons" && (
         <section className="rounded-card border border-outline-variant bg-surface p-6 shadow-base">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -741,6 +779,7 @@ export function SellerDashboardClient() {
             </div>
           )}
         </section>
+        )}
       </main>
 
       {/* Focused Footer */}
