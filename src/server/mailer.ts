@@ -1,13 +1,46 @@
+import nodemailer from "nodemailer";
 import type { CurrencyCode } from "@/types";
 import { convertFromInr } from "./pricing";
 
+export function isGmailConfigured(): boolean {
+  const user = process.env.GMAIL_USER?.trim();
+  const pass = process.env.GMAIL_APP_PASSWORD?.replace(/\s+/g, "");
+  return Boolean(user && pass);
+}
+
 export function isMailerConfigured(): boolean {
   const key = process.env.RESEND_API_KEY;
-  return Boolean(key && !key.includes("your_"));
+  return isGmailConfigured() || Boolean(key && !key.includes("your_"));
 }
 
 function sleep(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function sendViaGmail(params: {
+  to: string;
+  subject: string;
+  html: string;
+}): Promise<"sent" | "sandbox"> {
+  if (!isGmailConfigured()) return "sandbox";
+  const user = process.env.GMAIL_USER!.trim();
+  const pass = process.env.GMAIL_APP_PASSWORD!.replace(/\s+/g, "");
+
+  try {
+    const transporter = nodemailer.createTransport({
+      service: "gmail",
+      auth: { user, pass },
+    });
+    await transporter.sendMail({
+      from: `Zovia Marketplace <${user}>`,
+      to: params.to,
+      subject: params.subject,
+      html: params.html,
+    });
+    return "sent";
+  } catch {
+    return "sandbox";
+  }
 }
 
 async function sendViaResend(params: {
@@ -16,7 +49,17 @@ async function sendViaResend(params: {
   html: string;
   idempotencyKey?: string;
 }): Promise<"sent" | "sandbox"> {
-  if (!isMailerConfigured()) {
+  if (isGmailConfigured()) {
+    const gmailStatus = await sendViaGmail({
+      to: params.to,
+      subject: params.subject,
+      html: params.html,
+    });
+    if (gmailStatus === "sent") return "sent";
+  }
+
+  const key = process.env.RESEND_API_KEY;
+  if (!key || key.includes("your_")) {
     return "sandbox";
   }
 
