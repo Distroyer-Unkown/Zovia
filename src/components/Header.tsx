@@ -109,11 +109,11 @@ export function Header() {
         <Link
           href="/"
           aria-label="Zovia home"
-          className="flex shrink-0 items-center gap-2"
+          className="group flex shrink-0 items-center gap-2"
         >
           <svg
             viewBox="0 0 32 32"
-            className="h-7 w-7 text-primary"
+            className="h-7 w-7 text-primary transition-transform duration-300 group-hover:rotate-6 group-hover:scale-105"
             fill="none"
             aria-hidden="true"
           >

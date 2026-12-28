@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { CompareProvider } from "@/lib/compare";
 import { CurrencyProvider } from "@/lib/currency";
 import { QuickViewProvider } from "@/lib/quickview";
+import { AmbientDarkOrbs } from "@/components/AmbientDarkOrbs";
 import { CartDrawer } from "@/components/CartDrawer";
 import { CompareTray } from "@/components/CompareTray";
 import { MobileBottomNav } from "@/components/MobileBottomNav";
@@ -18,6 +19,7 @@ export function Providers({ children }: { children: ReactNode }) {
       <ToastProvider>
         <CompareProvider>
           <QuickViewProvider>
+            <AmbientDarkOrbs />
             <ScrollProgressBar />
             {children}
             <CompareTray />
