@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import { cn } from "@/lib/cn";
 import { useToast } from "./Toast";
 
@@ -10,6 +11,13 @@ interface ShareProductButtonProps {
   compact?: boolean;
   className?: string;
 }
+
+const SPRING_BLOOM = {
+  type: "spring" as const,
+  stiffness: 460,
+  damping: 28,
+  mass: 0.7,
+};
 
 export function ShareProductButton({
   productId,
@@ -45,23 +53,9 @@ export function ShareProductButton({
     return `${window.location.origin}/products/${encodeURIComponent(productId)}`;
   }
 
-  async function handleTriggerClick(e: React.MouseEvent) {
+  function handleTriggerClick(e: React.MouseEvent) {
     e.preventDefault();
     e.stopPropagation();
-
-    const url = getProductUrl();
-    if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
-      try {
-        await navigator.share({
-          title: `${title} — Zovia`,
-          text: `Check out ${title} on Zovia`,
-          url,
-        });
-        return;
-      } catch {
-        // User cancelled or share sheet unavailable — fall back to custom menu
-      }
-    }
     setOpen((v) => !v);
   }
 
@@ -69,30 +63,68 @@ export function ShareProductButton({
     const url = getProductUrl();
     navigator.clipboard?.writeText(url).catch(() => {});
     setCopied(true);
-    toast("Product link copied to clipboard");
-    window.setTimeout(() => setCopied(false), 1800);
+    toast("Product link copied");
+    window.setTimeout(() => {
+      setCopied(false);
+      setOpen(false);
+    }, 900);
   }
 
   const shareUrl = getProductUrl();
   const encodedUrl = encodeURIComponent(shareUrl);
   const encodedText = encodeURIComponent(`Check out ${title} on Zovia: `);
 
-  const targets = [
+  // Radial bloom offsets fanning upward/left so they stay inside viewport
+  const petals = [
     {
-      name: "WhatsApp",
+      id: "copy",
+      label: copied ? "Copied!" : "Copy Link",
+      x: -112,
+      y: -44,
+      onClick: copyLink,
+      icon: (
+        <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <rect x="9" y="9" width="13" height="13" rx="2" />
+          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+        </svg>
+      ),
+    },
+    {
+      id: "whatsapp",
+      label: "WhatsApp",
+      x: -64,
+      y: -76,
       href: `https://wa.me/?text=${encodedText}${encodedUrl}`,
+      icon: (
+        <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z" />
+        </svg>
+      ),
     },
     {
-      name: "X (Twitter)",
-      href: `https://twitter.com/intent/tweet?text=${encodedText}&url=${encodedUrl}`,
-    },
-    {
-      name: "Telegram",
+      id: "telegram",
+      label: "Telegram",
+      x: -10,
+      y: -76,
       href: `https://t.me/share/url?url=${encodedUrl}&text=${encodedText}`,
+      icon: (
+        <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="m22 2-7 20-4-9-9-4Z" />
+          <path d="M22 2 11 13" />
+        </svg>
+      ),
     },
     {
-      name: "Facebook",
-      href: `https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}`,
+      id: "x",
+      label: "Share on X",
+      x: 34,
+      y: -44,
+      href: `https://twitter.com/intent/tweet?text=${encodedText}&url=${encodedUrl}`,
+      icon: (
+        <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="currentColor">
+          <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+        </svg>
+      ),
     },
   ];
 
@@ -101,64 +133,100 @@ export function ShareProductButton({
       <button
         type="button"
         onClick={handleTriggerClick}
-        aria-label={`Share ${title}`}
+        aria-label={open ? "Close share options" : `Share ${title}`}
         aria-expanded={open}
         className={cn(
-          "inline-flex items-center justify-center border border-outline-variant bg-surface text-ink transition-colors hover:border-primary hover:text-primary",
+          "relative z-20 inline-flex items-center justify-center border border-outline-variant bg-surface text-ink transition-transform duration-150 active:scale-95 hover:border-primary hover:text-primary",
+          open && "border-primary bg-primary-tint text-primary",
           compact
             ? "h-8 w-8 rounded-full shadow-sm"
-            : "h-12 w-12 rounded-input",
+            : "h-12 w-12 rounded-full",
         )}
       >
-        <svg
-          viewBox="0 0 24 24"
-          className={compact ? "h-4 w-4" : "h-5 w-5"}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.9"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <circle cx="18" cy="5" r="3" />
-          <circle cx="6" cy="12" r="3" />
-          <circle cx="18" cy="19" r="3" />
-          <path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98" />
-        </svg>
+        {open ? (
+          <svg
+            viewBox="0 0 24 24"
+            className={compact ? "h-4 w-4" : "h-5 w-5"}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            aria-hidden="true"
+          >
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+        ) : (
+          <svg
+            viewBox="0 0 24 24"
+            className={compact ? "h-4 w-4" : "h-5 w-5"}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.9"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="18" cy="5" r="3" />
+            <circle cx="6" cy="12" r="3" />
+            <circle cx="18" cy="19" r="3" />
+            <path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98" />
+          </svg>
+        )}
       </button>
 
-      {open && (
-        <div
-          onClick={(e) => e.stopPropagation()}
-          className="absolute right-0 top-[calc(100%+8px)] z-50 w-52 overflow-hidden rounded-card border border-outline-variant bg-surface p-2 shadow-lift"
-          style={{ backgroundColor: "var(--color-surface)", backdropFilter: "none" }}
-        >
-          <p className="px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-variant">
-            Share product
-          </p>
-          <button
-            type="button"
-            onClick={copyLink}
-            className="flex w-full items-center justify-between rounded-input px-2.5 py-2 text-left text-xs font-semibold text-primary transition-colors hover:bg-primary-tint/70"
+      {/* 120fps Radial Share Bloom */}
+      <AnimatePresence>
+        {open && (
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center"
           >
-            <span>{copied ? "Copied link!" : "Copy product link"}</span>
-            <span className="font-mono text-[10px]">URL</span>
-          </button>
-          <div className="my-1 border-t border-outline-variant/60" />
-          {targets.map((t) => (
-            <a
-              key={t.name}
-              href={t.href}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => setOpen(false)}
-              className="block rounded-input px-2.5 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-seafoam/70 hover:text-primary"
-            >
-              Share on {t.name}
-            </a>
-          ))}
-        </div>
-      )}
+            {petals.map((p, idx) => {
+              const commonClass =
+                "pointer-events-auto absolute flex h-10 w-10 items-center justify-center rounded-full border border-outline-variant bg-surface text-ink shadow-lift transition-colors hover:border-primary hover:bg-primary hover:text-surface will-change-transform";
+              if (p.href) {
+                return (
+                  <motion.a
+                    key={p.id}
+                    href={p.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title={p.label}
+                    aria-label={p.label}
+                    onClick={() => setOpen(false)}
+                    initial={{ opacity: 0, scale: 0.3, x: 0, y: 0 }}
+                    animate={{ opacity: 1, scale: 1, x: p.x, y: p.y }}
+                    exit={{ opacity: 0, scale: 0.3, x: 0, y: 0 }}
+                    transition={{ ...SPRING_BLOOM, delay: idx * 0.025 }}
+                    className={commonClass}
+                  >
+                    {p.icon}
+                  </motion.a>
+                );
+              }
+              return (
+                <motion.button
+                  key={p.id}
+                  type="button"
+                  title={p.label}
+                  aria-label={p.label}
+                  onClick={p.onClick}
+                  initial={{ opacity: 0, scale: 0.3, x: 0, y: 0 }}
+                  animate={{ opacity: 1, scale: 1, x: p.x, y: p.y }}
+                  exit={{ opacity: 0, scale: 0.3, x: 0, y: 0 }}
+                  transition={{ ...SPRING_BLOOM, delay: idx * 0.025 }}
+                  className={cn(
+                    commonClass,
+                    copied && "border-success bg-success-container text-success",
+                  )}
+                >
+                  {p.icon}
+                </motion.button>
+              );
+            })}
+          </div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

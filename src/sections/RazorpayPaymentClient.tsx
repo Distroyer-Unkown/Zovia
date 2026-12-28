@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { apiFetch, emitZoviaSync } from "@/lib/api";
@@ -52,6 +52,136 @@ function QrCodeGraphic() {
       <rect x="10" y="32" width="6" height="6" fill="currentColor" stroke="none" />
       <path d="M28 28h5v5h-5zM37 28h5v5h-5zM28 37h5v5h-5zM37 37h5v5h-5z" />
     </svg>
+  );
+}
+
+function SlideToPayButton({
+  amountLabel,
+  paying,
+  onConfirm,
+}: {
+  amountLabel: string;
+  paying: boolean;
+  onConfirm: () => void;
+}) {
+  const trackRef = useRef<HTMLDivElement>(null);
+  const [dragging, setDragging] = useState(false);
+  const [dragX, setDragX] = useState(0);
+  const [maxTravel, setMaxTravel] = useState(240);
+  const [confirmed, setConfirmed] = useState(false);
+  const startXRef = useRef(0);
+
+  useEffect(() => {
+    if (!paying && confirmed) {
+      setConfirmed(false);
+      setDragX(0);
+    }
+  }, [paying, confirmed]);
+
+  function measureMax() {
+    const w = trackRef.current?.clientWidth ?? 300;
+    return Math.max(120, w - 56);
+  }
+
+  function onPointerDown(e: React.PointerEvent<HTMLButtonElement>) {
+    if (paying || confirmed) return;
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    const max = measureMax();
+    setMaxTravel(max);
+    startXRef.current = e.clientX - dragX;
+    setDragging(true);
+  }
+
+  function onPointerMove(e: React.PointerEvent<HTMLButtonElement>) {
+    if (!dragging || paying || confirmed) return;
+    const next = Math.max(0, Math.min(maxTravel, e.clientX - startXRef.current));
+    setDragX(next);
+  }
+
+  function onPointerUp() {
+    if (!dragging) return;
+    setDragging(false);
+    if (dragX >= maxTravel * 0.85) {
+      setDragX(maxTravel);
+      setConfirmed(true);
+      onConfirm();
+    } else {
+      setDragX(0);
+    }
+  }
+
+  const ratio = maxTravel > 0 ? Math.min(1, dragX / maxTravel) : 0;
+
+  return (
+    <div
+      ref={trackRef}
+      className="relative flex h-14 w-full select-none touch-none items-center overflow-hidden rounded-full border border-outline-variant bg-seafoam p-1 shadow-base"
+    >
+      {/* Active progress trail */}
+      <div
+        aria-hidden="true"
+        className={cn(
+          "pointer-events-none absolute inset-y-0 left-0 rounded-full bg-primary/20",
+          !dragging && "transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
+        )}
+        style={{ width: `${dragX + 48}px` }}
+      />
+
+      {/* Target ring on right */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute right-1.5 h-11 w-11 rounded-full border-2 border-dashed border-outline-variant/80"
+      />
+
+      {/* Center prompt */}
+      <span
+        className="pointer-events-none relative z-10 w-full text-center text-sm font-semibold text-ink transition-opacity duration-150"
+        style={{ opacity: paying || confirmed ? 1 : Math.max(0.15, 1 - ratio * 1.4) }}
+      >
+        {paying || confirmed
+          ? "Authorizing payment…"
+          : `Slide to pay · ${amountLabel}`}
+      </span>
+
+      {/* Draggable 120fps puck */}
+      <button
+        type="button"
+        aria-label={`Slide to pay ${amountLabel}`}
+        disabled={paying}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerUp}
+        onKeyDown={(e) => {
+          if ((e.key === "Enter" || e.key === " ") && !paying && !confirmed) {
+            e.preventDefault();
+            const max = measureMax();
+            setMaxTravel(max);
+            setDragX(max);
+            setConfirmed(true);
+            onConfirm();
+          }
+        }}
+        style={{ transform: `translate3d(${dragX}px, 0, 0)` }}
+        className={cn(
+          "absolute left-1 z-20 flex h-12 w-12 cursor-grab items-center justify-center rounded-full bg-primary text-surface shadow-base will-change-transform active:cursor-grabbing disabled:opacity-75",
+          !dragging && "transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
+        )}
+      >
+        <svg
+          viewBox="0 0 24 24"
+          className="h-5 w-5"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.3"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M5 12h14M13 5l7 7-7 7" />
+        </svg>
+      </button>
+    </div>
   );
 }
 
@@ -359,10 +489,10 @@ export function RazorpayPaymentClient() {
 
             {/* Actions */}
             <div className="flex flex-col gap-3 border-t border-outline-variant pt-4">
-              <button
-                type="button"
-                disabled={paying}
-                onClick={async () => {
+              <SlideToPayButton
+                amountLabel={formatPrice(payableInr)}
+                paying={paying}
+                onConfirm={async () => {
                   setPaying(true);
                   setShowError(false);
 
@@ -469,15 +599,7 @@ export function RazorpayPaymentClient() {
                     setPaying(false);
                   }
                 }}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-input bg-primary px-6 py-3.5 text-sm font-semibold text-surface shadow-base transition-colors hover:bg-primary-container disabled:opacity-60"
-              >
-                <Shield className="h-4.5 w-4.5" />
-                <span>
-                  {paying
-                    ? "Authorizing payment…"
-                    : `Pay ${formatPrice(payableInr)} Now`}
-                </span>
-              </button>
+              />
               <button
                 type="button"
                 onClick={() => setShowError((prev) => !prev)}
