@@ -128,6 +128,12 @@ ul.rounded-card.bg-surface,
 }
 
 /* Smooth circular View Transition wave when switching themes */
+html.theme-transitioning *,
+html.theme-transitioning *::before,
+html.theme-transitioning *::after {
+  transition: none !important;
+}
+
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;
@@ -140,6 +146,7 @@ ul.rounded-card.bg-surface,
 
 ::view-transition-new(root) {
   z-index: 9999;
+  will-change: clip-path;
 }
 
 @media (max-width: 767px) {

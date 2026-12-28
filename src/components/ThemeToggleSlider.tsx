@@ -71,10 +71,12 @@ export function ThemeToggleSlider({ className }: { className?: string }) {
       Math.max(y, window.innerHeight - y),
     );
 
+    document.documentElement.classList.add("theme-transitioning");
+
     const transition = doc.startViewTransition(commitTheme);
     transition.ready
       .then(() => {
-        document.documentElement.animate(
+        const anim = document.documentElement.animate(
           {
             clipPath: [
               `circle(0px at ${x}px ${y}px)`,
@@ -82,13 +84,20 @@ export function ThemeToggleSlider({ className }: { className?: string }) {
             ],
           },
           {
-            duration: 680,
-            easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+            duration: 920,
+            easing: "cubic-bezier(0.4, 0, 0.2, 1)",
             pseudoElement: "::view-transition-new(root)",
           },
         );
+        anim.finished
+          .finally(() => {
+            document.documentElement.classList.remove("theme-transitioning");
+          })
+          .catch(() => {});
       })
-      .catch(() => {});
+      .catch(() => {
+        document.documentElement.classList.remove("theme-transitioning");
+      });
   }
 
   const isDark = theme === "dark";
