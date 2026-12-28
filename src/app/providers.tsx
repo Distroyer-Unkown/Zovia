@@ -7,6 +7,7 @@ import { QuickViewProvider } from "@/lib/quickview";
 import { AmbientDarkOrbs } from "@/components/AmbientDarkOrbs";
 import { CartDrawer } from "@/components/CartDrawer";
 import { CompareTray } from "@/components/CompareTray";
+import { CouponModal } from "@/components/CouponModal";
 import { MobileBottomNav } from "@/components/MobileBottomNav";
 import { ScrollProgressBar } from "@/components/MotionGraphics";
 import { QuickViewModal } from "@/components/QuickViewModal";
@@ -25,6 +26,7 @@ export function Providers({ children }: { children: ReactNode }) {
             <CompareTray />
             <QuickViewModal />
             <CartDrawer />
+            <CouponModal />
             <MobileBottomNav />
           </QuickViewProvider>
         </CompareProvider>

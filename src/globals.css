@@ -119,6 +119,14 @@ html:not([data-theme="dark"]) a.bg-primary:hover {
   box-shadow: 0 12px 28px -4px rgba(70, 56, 100, 0.48);
 }
 
+/* Keep popovers/dropdowns opaque so underlying cards never bleed through */
+ul.rounded-card.bg-surface,
+[role="listbox"].rounded-card.bg-surface {
+  background: var(--color-surface) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
 @media (max-width: 767px) {
   body {
     padding-bottom: 5rem;

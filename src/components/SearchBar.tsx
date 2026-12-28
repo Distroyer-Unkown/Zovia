@@ -42,7 +42,7 @@ export function SearchBar({
         onChange={(e) => setValue(e.target.value)}
         placeholder={placeholder}
         aria-label={placeholder}
-        className="w-full bg-transparent text-sm text-ink placeholder:text-variant/80 focus:outline-none"
+        className="w-full bg-transparent text-sm text-ink placeholder:text-variant/80 !outline-none focus:outline-none focus-visible:!outline-none"
       />
     </form>
   );

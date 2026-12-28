@@ -7,6 +7,7 @@ import { AnimatePresence, motion, useMotionValue, useSpring } from "framer-motio
 import { HERO_SLIDES } from "@/lib/data";
 import { cn } from "@/lib/cn";
 import { EASE_SURFACE, DUR, usePrefersReducedMotion } from "@/lib/motion";
+import { useQuickView } from "@/lib/quickview";
 import { FloatingHeroLayers } from "./MotionGraphics";
 import { useToast } from "./Toast";
 import {
@@ -32,6 +33,7 @@ const CODE_ICONS = { offer: Offer, shipping: Shipping } as const;
 export function Hero() {
   const router = useRouter();
   const { toast } = useToast();
+  const { openCouponModal } = useQuickView();
   const reduced = usePrefersReducedMotion();
   const [index, setIndex] = useState(0);
   const [hovered, setHovered] = useState(false);
@@ -186,7 +188,7 @@ export function Hero() {
                     </button>
                     <button
                       type="button"
-                      onClick={copyCode}
+                      onClick={openCouponModal}
                       className="inline-flex items-center gap-1.5 rounded-full bg-white/95 px-4 py-2.5 text-xs font-medium text-[#2c3e50] transition-colors hover:bg-white sm:text-sm"
                     >
                       <Offer className="h-4 w-4 text-[#007a8e]" />

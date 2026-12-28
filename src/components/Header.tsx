@@ -22,7 +22,7 @@ import { Cart, Heart, Offer, Storefront } from "./icons";
 
 export function Header() {
   const { toast } = useToast();
-  const { openCartDrawer } = useQuickView();
+  const { openCartDrawer, openCouponModal } = useQuickView();
   const pathname = usePathname();
   const router = useRouter();
   const active = pathname.startsWith("/products") ? "All Products" : "Discover";
@@ -240,7 +240,7 @@ export function Header() {
           <div className="hidden shrink-0 items-center gap-6 pl-4 md:flex">
             <button
               type="button"
-              onClick={() => toast("2 active coupons — codes land with your next drop.")}
+              onClick={openCouponModal}
               className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary underline-offset-4 hover:underline"
             >
               <Offer className="h-[18px] w-[18px]" />

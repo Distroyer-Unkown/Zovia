@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/cn";
+import { useQuickView } from "@/lib/quickview";
 import { useToast } from "./Toast";
 import { ChevronLeft, Exchange, Offer, Returns, Shield } from "./icons";
 
@@ -35,6 +36,7 @@ const GUARANTEES = [
  */
 export function PerksDrawer({ onOpenCoupons, className }: PerksDrawerProps) {
   const { toast } = useToast();
+  const { openCouponModal } = useQuickView();
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -44,8 +46,14 @@ export function PerksDrawer({ onOpenCoupons, className }: PerksDrawerProps) {
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
 
-  const showCoupons = () =>
-    onOpenCoupons ? onOpenCoupons() : toast("2 active coupons — codes land with your next drop.");
+  const showCoupons = () => {
+    setOpen(false);
+    if (onOpenCoupons) {
+      onOpenCoupons();
+    } else {
+      openCouponModal();
+    }
+  };
 
   return (
     <aside
