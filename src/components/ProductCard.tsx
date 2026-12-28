@@ -15,7 +15,6 @@ import { RatingBadge } from "./RatingBadge";
 import { DealBadge } from "./DealBadge";
 import { ShareProductButton } from "./ShareProductButton";
 import { CartStepperButton } from "./CartStepperButton";
-import { Spotlight } from "./motion/Spotlight";
 import { useToast } from "./Toast";
 import { Heart } from "./icons";
 
@@ -74,8 +73,7 @@ export function ProductCard({
       transition={{ duration: DUR.surface, ease: EASE_SURFACE, delay }}
       className={cn("h-full", className)}
     >
-      <div className="group relative flex h-full flex-col overflow-hidden rounded-card border border-outline-variant/60 bg-surface shadow-base transition-all duration-200 ease-[var(--ease-surface)] hover:shadow-lift">
-        <Spotlight size={220} />
+      <div className="group flex h-full flex-col overflow-hidden rounded-card border border-outline-variant/60 bg-surface shadow-base transition-all duration-200 ease-[var(--ease-surface)] hover:shadow-lift">
         {/* Media */}
         <div className="relative aspect-[4/5] overflow-hidden bg-seafoam/40 sm:aspect-square">
           {!loaded && <div className="shimmer absolute inset-0" aria-hidden />}

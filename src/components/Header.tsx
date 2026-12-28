@@ -18,7 +18,6 @@ import { useToast } from "./Toast";
 import { SearchBar } from "./SearchBar";
 import { CountryCurrencyDropdown } from "./CountryCurrencyDropdown";
 import { ThemeToggleSlider } from "./ThemeToggleSlider";
-import { ScrollProgress } from "./motion/ScrollProgress";
 import { Cart, Heart, Offer, Storefront } from "./icons";
 
 export function Header() {
@@ -104,7 +103,6 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-outline-variant bg-surface">
-      <ScrollProgress className="pointer-events-none absolute inset-x-0 bottom-0 z-50 h-[2px] bg-primary" />
       {/* ---- Top utility bar ---- */}
       <div className="mx-auto flex max-w-7xl items-center gap-4 px-4 py-3 lg:gap-6 lg:px-6">
         {/* Wordmark */}

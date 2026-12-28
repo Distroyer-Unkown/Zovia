@@ -10,7 +10,6 @@ import { EASE_SURFACE, DUR, usePrefersReducedMotion } from "@/lib/motion";
 import { useQuickView } from "@/lib/quickview";
 import { FloatingHeroLayers } from "./MotionGraphics";
 import { Magnetic } from "./motion/Magnetic";
-import { TextEffect } from "./motion/TextEffect";
 import { useToast } from "./Toast";
 import {
   ChevronLeft,
@@ -168,27 +167,22 @@ export function Hero() {
                       </em>
                       {slide.headlineTail}
                     </motion.h1>
-                    {reduced ? (
-                      <p className="max-w-prose text-sm leading-relaxed text-white/90 sm:text-base">
-                        {slide.copy}
-                      </p>
-                    ) : (
-                      <TextEffect
-                        key={`${slide.id}-copy`}
-                        per="word"
-                        preset="slide"
-                        speedReveal={1.6}
-                        speedSegment={1.3}
-                        delay={0.08}
-                        className="max-w-prose text-sm leading-relaxed text-white/90 sm:text-base"
-                      >
-                        {slide.copy}
-                      </TextEffect>
-                    )}
+                    <motion.p
+                      key={`${slide.id}-copy`}
+                      initial={reduced ? { opacity: 0 } : { opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{
+                        duration: reduced ? DUR.state : 0.28,
+                        ease: EASE_SURFACE,
+                      }}
+                      className="max-w-prose text-sm leading-relaxed text-white/90 sm:text-base"
+                    >
+                      {slide.copy}
+                    </motion.p>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2.5 pt-1 sm:gap-3 sm:pt-2">
-                    <Magnetic intensity={0.28} range={80}>
+                    <Magnetic intensity={0.24}>
                       <button
                         type="button"
                         onClick={() =>
