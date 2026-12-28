@@ -4,11 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { apiFetch, ZOVIA_SYNC_EVENT } from "@/lib/api";
 import { useQuickView } from "@/lib/quickview";
 import { cn } from "@/lib/cn";
 import { usePrefersReducedMotion } from "@/lib/motion";
-import { Cart, Storefront } from "./icons";
+import { Offer, Storefront } from "./icons";
 
 const NOTCH_SPRING = {
   type: "spring" as const,
@@ -22,26 +21,10 @@ const ORB_SIZE = 44;
 
 export function MobileBottomNav() {
   const pathname = usePathname();
-  const { openCartDrawer } = useQuickView();
+  const { openCouponModal } = useQuickView();
   const reduced = usePrefersReducedMotion();
-  const [cartCount, setCartCount] = useState<number>(0);
   const [barWidth, setBarWidth] = useState<number>(360);
   const barRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    function sync() {
-      apiFetch<{ cartCount: number }>("/api/bootstrap")
-        .then((res) => {
-          if (typeof res.cartCount === "number") {
-            setCartCount(res.cartCount);
-          }
-        })
-        .catch(() => {});
-    }
-    sync();
-    window.addEventListener(ZOVIA_SYNC_EVENT, sync);
-    return () => window.removeEventListener(ZOVIA_SYNC_EVENT, sync);
-  }, []);
 
   useEffect(() => {
     const el = barRef.current;
@@ -59,7 +42,6 @@ export function MobileBottomNav() {
   const isDiscover = pathname === "/";
   const isShop = pathname.startsWith("/products");
   const isSell = pathname.startsWith("/sell");
-  const isBag = pathname.startsWith("/cart");
   const isAccount =
     pathname.startsWith("/account") || pathname.startsWith("/auth");
 
@@ -67,11 +49,9 @@ export function MobileBottomNav() {
     ? 1
     : isSell
       ? 2
-      : isBag
-        ? 3
-        : isAccount
-          ? 4
-          : 0;
+      : isAccount
+        ? 4
+        : 0;
 
   const colWidth = barWidth / 5;
   const activeCenterX = (activeIndex + 0.5) * colWidth;
@@ -100,12 +80,19 @@ export function MobileBottomNav() {
     `L ${svgWidth} 0.75`,
   ].join(" ");
 
-  const tabs = [
+  const tabs: Array<{
+    id: string;
+    label: string;
+    href?: string;
+    onClick?: () => void;
+    active: boolean;
+    icon: React.ReactNode;
+  }> = [
     {
       id: "discover",
       label: "Discover",
       href: "/",
-      active: isDiscover || (!isShop && !isSell && !isBag && !isAccount),
+      active: isDiscover || (!isShop && !isSell && !isAccount),
       icon: (
         <svg
           viewBox="0 0 24 24"
@@ -150,12 +137,11 @@ export function MobileBottomNav() {
       icon: <Storefront className="h-5 w-5" />,
     },
     {
-      id: "bag",
-      label: "Bag",
-      onClick: openCartDrawer,
-      active: isBag,
-      badge: cartCount,
-      icon: <Cart className="h-5 w-5" />,
+      id: "offers",
+      label: "Offers",
+      onClick: openCouponModal,
+      active: false,
+      icon: <Offer className="h-5 w-5" />,
     },
     {
       id: "account",
@@ -209,11 +195,6 @@ export function MobileBottomNav() {
               className="relative flex items-center justify-center"
             >
               {activeTab.icon}
-              {activeTab.id === "bag" && cartCount > 0 && (
-                <span className="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-surface px-1 font-mono text-[9px] font-bold text-primary">
-                  {cartCount}
-                </span>
-              )}
             </motion.span>
           </AnimatePresence>
         </motion.div>
@@ -260,11 +241,6 @@ export function MobileBottomNav() {
                     )}
                   >
                     {tab.icon}
-                    {tab.badge && tab.badge > 0 ? (
-                      <span className="absolute -right-2 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 font-mono text-[9px] font-bold text-surface">
-                        {tab.badge}
-                      </span>
-                    ) : null}
                   </span>
                   <span
                     className={cn(
