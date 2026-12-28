@@ -9,6 +9,7 @@ import { useCurrency } from "@/lib/currency";
 import { useQuickView } from "@/lib/quickview";
 import { cn } from "@/lib/cn";
 import { useToast } from "./Toast";
+import { ShareProductButton } from "./ShareProductButton";
 import { Cart, Heart } from "./icons";
 
 export function QuickViewModal() {
@@ -18,6 +19,7 @@ export function QuickViewModal() {
 
   const [selectedEdition, setSelectedEdition] = useState<string>("");
   const [adding, setAdding] = useState(false);
+  const [wishlisted, setWishlisted] = useState(false);
   const [alertEmail, setAlertEmail] = useState("");
   const [showAlertInput, setShowAlertInput] = useState(false);
   const [subscribingAlert, setSubscribingAlert] = useState(false);
@@ -30,9 +32,39 @@ export function QuickViewModal() {
         "Standard Edition",
     );
     setShowAlertInput(false);
+    setWishlisted(false);
+    apiFetch<{ ids: string[] }>("/api/wishlist")
+      .then((res) => {
+        if (Array.isArray(res.ids)) {
+          setWishlisted(res.ids.includes(quickViewProduct.id));
+        }
+      })
+      .catch(() => {});
   }, [quickViewProduct]);
 
   const product = quickViewProduct;
+
+  async function handleToggleWishlist() {
+    if (!product) return;
+    const next = !wishlisted;
+    setWishlisted(next);
+    try {
+      const res = await apiFetch<{ saved: boolean }>("/api/wishlist", {
+        method: "POST",
+        body: JSON.stringify({ productId: product.id }),
+      });
+      setWishlisted(res.saved);
+      emitZoviaSync();
+      toast(
+        res.saved
+          ? `${product.title} saved to wishlist`
+          : `${product.title} removed from wishlist`,
+      );
+    } catch (err) {
+      setWishlisted(!next);
+      toast(err instanceof Error ? err.message : "Could not update wishlist");
+    }
+  }
 
   async function handleAddToCart() {
     if (!product) return;
@@ -102,9 +134,9 @@ export function QuickViewModal() {
             exit={{ opacity: 0, scale: 0.95, y: 10 }}
             transition={{ type: "spring", stiffness: 400, damping: 32, mass: 0.75 }}
             onClick={(e) => e.stopPropagation()}
-            className="grid w-full max-w-2xl grid-cols-1 overflow-hidden rounded-card border border-outline-variant bg-surface shadow-lift will-change-transform md:grid-cols-12"
+            className="grid w-full max-w-2xl grid-cols-1 overflow-visible rounded-card border border-outline-variant bg-surface shadow-lift will-change-transform md:grid-cols-12"
           >
-        <div className="relative aspect-square bg-seafoam/40 md:col-span-5 md:aspect-auto">
+        <div className="relative aspect-square overflow-hidden rounded-t-card bg-seafoam/40 md:col-span-5 md:aspect-auto md:rounded-l-card md:rounded-tr-none">
           <Image
             src={product.image}
             alt={product.imageAlt}
@@ -193,12 +225,12 @@ export function QuickViewModal() {
           </div>
 
           <div className="flex flex-col gap-2.5 border-t border-outline-variant pt-4">
-            <div className="flex gap-2">
+            <div className="flex items-center gap-2">
               <button
                 type="button"
                 disabled={adding}
                 onClick={handleAddToCart}
-                className="inline-flex flex-1 items-center justify-center gap-2 rounded-input bg-primary px-4 py-2.5 text-sm font-semibold text-surface transition-colors hover:bg-primary-container disabled:opacity-60"
+                className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-input bg-primary px-4 text-sm font-semibold text-surface transition-colors hover:bg-primary-container disabled:opacity-60"
               >
                 <Cart className="h-4 w-4" />
                 <span>{adding ? "Adding…" : "Add to cart"}</span>
@@ -206,10 +238,30 @@ export function QuickViewModal() {
               <Link
                 href={`/products/${product.id}`}
                 onClick={closeQuickView}
-                className="inline-flex items-center justify-center rounded-input border border-outline-variant px-4 py-2.5 text-xs font-semibold text-ink transition-colors hover:border-primary"
+                className="inline-flex h-10 items-center justify-center rounded-input border border-outline-variant px-3.5 text-xs font-semibold text-ink transition-colors hover:border-primary"
               >
                 Full details
               </Link>
+              <button
+                type="button"
+                onClick={handleToggleWishlist}
+                aria-label={
+                  wishlisted ? "Remove from wishlist" : "Save to wishlist"
+                }
+                aria-pressed={wishlisted}
+                className={cn(
+                  "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border transition-colors",
+                  wishlisted
+                    ? "border-primary bg-primary-tint text-primary"
+                    : "border-outline-variant bg-surface text-ink hover:border-primary hover:text-primary",
+                )}
+              >
+                <Heart
+                  className="h-4.5 w-4.5"
+                  fill={wishlisted ? "currentColor" : "none"}
+                />
+              </button>
+              <ShareProductButton productId={product.id} title={product.title} />
             </div>
 
             {!showAlertInput ? (
