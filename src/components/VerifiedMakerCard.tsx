@@ -1,6 +1,7 @@
 "use client";
 
 import type { Maker } from "@/types";
+import { BorderTrail } from "./motion/BorderTrail";
 import { useToast } from "./Toast";
 import { Check } from "./icons";
 
@@ -18,7 +19,8 @@ export function VerifiedMakerCard({ maker }: VerifiedMakerCardProps) {
     .join("");
 
   return (
-    <div className="rounded-card border border-outline-variant/60 bg-surface p-4 shadow-base">
+    <div className="relative overflow-hidden rounded-card border border-outline-variant/60 bg-surface p-4 shadow-base">
+      <BorderTrail size={72} />
       <div className="flex items-center gap-3">
         <div className="relative flex h-12 w-12 flex-none items-center justify-center rounded-full bg-ink text-surface">
           <span className="font-display text-lg">{initial}</span>

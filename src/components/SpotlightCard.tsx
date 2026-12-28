@@ -1,10 +1,11 @@
 "use client";
 import Image from "next/image";
 import { motion } from "framer-motion";
-import type { Spotlight } from "@/types";
+import type { Spotlight as SpotlightItem } from "@/types";
 import { cn } from "@/lib/cn";
 import { EASE_SURFACE, DUR, usePrefersReducedMotion } from "@/lib/motion";
 import { Price } from "./Price";
+import { Spotlight } from "./motion/Spotlight";
 import { useToast } from "./Toast";
 import { ArrowRight } from "./icons";
 
@@ -12,9 +13,9 @@ const BLUR =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0CwAAAAASUVORK5CYII=";
 
 interface SpotlightCardProps {
-  item: Spotlight;
+  item: SpotlightItem;
   index?: number;
-  onInspect?: (item: Spotlight) => void;
+  onInspect?: (item: SpotlightItem) => void;
   className?: string;
   /** "lead" renders the full-bleed maker plate; default is the horizontal card. */
   variant?: "lead" | "card";
@@ -63,6 +64,10 @@ export function SpotlightCard({
           className="absolute inset-0 bg-gradient-to-t from-ink/95 via-ink/80 to-ink/20"
           aria-hidden
         />
+        <Spotlight
+          size={280}
+          className="z-[5] from-white/15 via-white/5 to-transparent"
+        />
         <div className="relative z-10 flex flex-col gap-3 p-6 sm:p-8">
           <span className="font-mono text-xs tracking-[0.2em] text-mist/90">
             {label}
@@ -97,10 +102,11 @@ export function SpotlightCard({
       viewport={{ once: true, margin: "-40px" }}
       transition={{ duration: DUR.surface, ease: EASE_SURFACE, delay }}
       className={cn(
-        "group grid h-full grid-cols-1 overflow-hidden rounded-card border border-outline-variant/60 bg-surface shadow-base transition-colors duration-200 hover:border-primary sm:grid-cols-12",
+        "group relative grid h-full grid-cols-1 overflow-hidden rounded-card border border-outline-variant/60 bg-surface shadow-base transition-colors duration-200 hover:border-primary sm:grid-cols-12",
         className,
       )}
     >
+      <Spotlight size={200} />
       <button
         type="button"
         onClick={go}
