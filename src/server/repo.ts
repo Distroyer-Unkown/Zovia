@@ -319,9 +319,11 @@ export async function repoGetProduct(id: string): Promise<Product | null> {
   const sb = getSupabaseAdmin();
   if (!sb) return getStore().products.find((p) => p.id === id) ?? null;
   const cached = globalForCatalogCache.__zoviaCatalogCache;
-  if (cached && Date.now() - cached.loadedAt < CATALOG_CACHE_TTL_MS) {
-    return cached.products.find((p) => p.id === id) ?? null;
-  }
+  const cachedHit =
+    cached && Date.now() - cached.loadedAt < CATALOG_CACHE_TTL_MS
+      ? cached.products.find((p) => p.id === id)
+      : undefined;
+  if (cachedHit) return cachedHit;
   const { data } = await sb
     .from("zovia_products")
     .select("*")

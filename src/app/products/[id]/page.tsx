@@ -1,10 +1,14 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getProductById, CATALOG_PRODUCTS, PRODUCTS } from "@/lib/data";
+import { repoGetProduct } from "@/server/repo";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { PerksDrawer } from "@/components/PerksDrawer";
 import { ProductDetailClient } from "@/sections/ProductDetailClient";
+
+export const dynamic = "force-dynamic";
+export const dynamicParams = true;
 
 interface ProductPageProps {
   params: Promise<{ id: string }>;
@@ -18,11 +22,15 @@ export async function generateStaticParams() {
   return Array.from(ids).map((id) => ({ id }));
 }
 
+async function resolveProduct(id: string) {
+  return (await repoGetProduct(id)) ?? getProductById(id) ?? null;
+}
+
 export async function generateMetadata({
   params,
 }: ProductPageProps): Promise<Metadata> {
   const { id } = await params;
-  const product = getProductById(id);
+  const product = await resolveProduct(id);
   if (!product) {
     return { title: "Product Not Found — Zovia" };
   }
@@ -36,7 +44,7 @@ export async function generateMetadata({
 
 export default async function ProductDetailPage({ params }: ProductPageProps) {
   const { id } = await params;
-  const product = getProductById(id);
+  const product = await resolveProduct(id);
 
   if (!product) {
     notFound();
