@@ -156,39 +156,40 @@ html.theme-transitioning *::after {
 }
 
 /* ------------------------------------------------------------------ *
- * Dark Theme (from Stitch project 8140013989017715539)
+ * Dark Theme (Refined Warm Slate & Sand — from Stitch 8140013989017715539)
+ * Tuned for low eye strain and comfortable long-session browsing.
  * Scoped strictly to html[data-theme="dark"] — light theme untouched.
  * ------------------------------------------------------------------ */
 html[data-theme="dark"] {
   color-scheme: dark;
-  --color-background: #151219;
-  --color-surface: #211e25;
-  --color-primary: #ded2f4;
-  --color-primary-container: #c2b6d7;
-  --color-primary-tint: #2b2438;
-  --color-on-primary-tint: #e8defa;
-  --color-ink: #e7e0ea;
-  --color-variant: #cac4cd;
-  --color-seafoam: #1d1a21;
-  --color-mist: #683654;
+  --color-background: #1c1e26;
+  --color-surface: #232630;
+  --color-primary: #cbb59b;
+  --color-primary-container: #b5a188;
+  --color-primary-tint: #2e2b2a;
+  --color-on-primary-tint: #efe5d8;
+  --color-ink: #e8e6e1;
+  --color-variant: #b8bac4;
+  --color-seafoam: #22252f;
+  --color-mist: #43536b;
   --color-success: #4ade80;
   --color-success-container: #14532d;
   --color-warning: #fbbf24;
   --color-warning-container: #78350f;
-  --color-error: #ffb4ab;
-  --color-error-container: #93000a;
-  --color-outline: #948f97;
-  --color-outline-variant: #49454d;
-  --shadow-base: 0 4px 20px -4px rgba(0, 0, 0, 0.55);
-  --shadow-lift: 0 12px 32px -6px rgba(0, 0, 0, 0.72);
+  --color-error: #e5a09b;
+  --color-error-container: #7a2e2e;
+  --color-outline: #8b8e9b;
+  --color-outline-variant: #454959;
+  --shadow-base: 0 4px 18px -4px rgba(10, 12, 18, 0.42);
+  --shadow-lift: 0 16px 36px -12px rgba(10, 12, 18, 0.55);
 }
 
 html[data-theme="dark"] body {
-  background-color: #151219;
+  background-color: #1c1e26;
   background-image:
-    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(222, 210, 244, 0.16), transparent),
-    radial-gradient(ellipse 60% 40% at 85% 15%, rgba(104, 54, 84, 0.22), transparent),
-    linear-gradient(180deg, #1d1a21 0%, #151219 45%, #100d14 100%);
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(203, 181, 155, 0.08), transparent),
+    radial-gradient(ellipse 60% 40% at 85% 15%, rgba(165, 181, 204, 0.07), transparent),
+    linear-gradient(180deg, #1a1c24 0%, #1f222c 50%, #242733 100%);
   background-attachment: fixed;
 }
 
@@ -206,22 +207,22 @@ html[data-theme="dark"] body {
   animation: orbDrift 14s ease-in-out infinite;
 }
 
-/* Stitch 3D Liquid-Glass Surfaces & Glow CTAs (Dark Mode Only) */
+/* Stitch Calm Frosted Glass Surfaces & Satin Sand CTAs (Dark Mode Only) */
 html[data-theme="dark"] header.sticky {
-  background: rgba(21, 18, 25, 0.72) !important;
-  backdrop-filter: blur(20px) saturate(150%);
-  -webkit-backdrop-filter: blur(20px) saturate(150%);
-  border-bottom-color: rgba(255, 255, 255, 0.09) !important;
+  background: rgba(28, 30, 38, 0.84) !important;
+  backdrop-filter: blur(20px) saturate(130%);
+  -webkit-backdrop-filter: blur(20px) saturate(130%);
+  border-bottom-color: rgba(203, 181, 155, 0.14) !important;
 }
 
 html[data-theme="dark"] .rounded-card.bg-surface {
-  background: rgba(33, 30, 37, 0.62);
-  backdrop-filter: blur(20px) saturate(140%);
-  -webkit-backdrop-filter: blur(20px) saturate(140%);
-  border-color: rgba(255, 255, 255, 0.1);
+  background: rgba(39, 42, 53, 0.74);
+  backdrop-filter: blur(18px) saturate(130%);
+  -webkit-backdrop-filter: blur(18px) saturate(130%);
+  border-color: rgba(232, 230, 225, 0.11);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.12),
-    0 16px 40px -12px rgba(0, 0, 0, 0.65);
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 14px 32px -12px rgba(10, 12, 18, 0.45);
   transition:
     transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1),
     box-shadow 280ms ease,
@@ -229,38 +230,38 @@ html[data-theme="dark"] .rounded-card.bg-surface {
 }
 
 html[data-theme="dark"] .rounded-card.bg-surface:hover {
-  border-color: rgba(222, 210, 244, 0.36);
+  border-color: rgba(203, 181, 155, 0.3);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.2),
-    0 24px 48px -12px rgba(222, 210, 244, 0.18);
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 18px 36px -12px rgba(10, 12, 18, 0.55);
 }
 
 html[data-theme="dark"] button.bg-primary,
 html[data-theme="dark"] a.bg-primary {
-  background: linear-gradient(135deg, #ded2f4 0%, #efe7fc 50%, #f6b3d6 100%);
-  color: #342c46;
-  box-shadow: 0 6px 24px -4px rgba(222, 210, 244, 0.38);
+  background: linear-gradient(135deg, #d9c6ae 0%, #cbb59b 55%, #b5a188 100%);
+  color: #261d12;
+  box-shadow: 0 4px 14px -4px rgba(203, 181, 155, 0.2);
 }
 
 html[data-theme="dark"] button.bg-primary:hover,
 html[data-theme="dark"] a.bg-primary:hover {
-  box-shadow: 0 10px 28px -4px rgba(222, 210, 244, 0.56);
+  box-shadow: 0 8px 20px -4px rgba(203, 181, 155, 0.28);
 }
 
 html[data-theme="dark"] .bg-ink {
-  background-color: #100d14 !important;
+  background-color: #15171e !important;
 }
 
 html[data-theme="dark"] .bg-ink\/85 {
-  background-color: rgba(16, 13, 20, 0.85) !important;
+  background-color: rgba(21, 23, 30, 0.88) !important;
 }
 
 html[data-theme="dark"] .shimmer {
   background: linear-gradient(
     90deg,
-    rgba(33, 30, 37, 0) 0%,
-    rgba(222, 210, 244, 0.08) 50%,
-    rgba(33, 30, 37, 0) 100%
+    rgba(39, 42, 53, 0) 0%,
+    rgba(232, 230, 225, 0.06) 50%,
+    rgba(39, 42, 53, 0) 100%
   );
   background-size: 200px 100%;
 }
