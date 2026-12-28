@@ -74,13 +74,35 @@ export function ShareProductButton({
   const encodedUrl = encodeURIComponent(shareUrl);
   const encodedText = encodeURIComponent(`Check out ${title} on Zovia: `);
 
-  // Radial bloom offsets fanning upward/left so they stay inside viewport
-  const petals = [
+  // Symmetric radial bloom: quarter-circle up-right when compact (bottom-left of card),
+  // centered symmetric arc above the trigger on the product detail page.
+  const coords = compact
+    ? [
+        { x: 11, y: -103 },
+        { x: 52, y: -90 },
+        { x: 84, y: -61 },
+        { x: 102, y: -22 },
+      ]
+    : [
+        { x: -74, y: -42 },
+        { x: -28, y: -76 },
+        { x: 28, y: -76 },
+        { x: 74, y: -42 },
+      ];
+
+  const petals: Array<{
+    id: string;
+    label: string;
+    x: number;
+    y: number;
+    icon: React.ReactNode;
+    href?: string;
+    onClick?: () => void;
+  }> = [
     {
       id: "copy",
       label: copied ? "Copied!" : "Copy Link",
-      x: -112,
-      y: -44,
+      ...coords[0],
       onClick: copyLink,
       icon: (
         <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -92,8 +114,7 @@ export function ShareProductButton({
     {
       id: "whatsapp",
       label: "WhatsApp",
-      x: -64,
-      y: -76,
+      ...coords[1],
       href: `https://wa.me/?text=${encodedText}${encodedUrl}`,
       icon: (
         <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -104,8 +125,7 @@ export function ShareProductButton({
     {
       id: "telegram",
       label: "Telegram",
-      x: -10,
-      y: -76,
+      ...coords[2],
       href: `https://t.me/share/url?url=${encodedUrl}&text=${encodedText}`,
       icon: (
         <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -117,8 +137,7 @@ export function ShareProductButton({
     {
       id: "x",
       label: "Share on X",
-      x: 34,
-      y: -44,
+      ...coords[3],
       href: `https://twitter.com/intent/tweet?text=${encodedText}&url=${encodedUrl}`,
       icon: (
         <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="currentColor">
@@ -182,8 +201,10 @@ export function ShareProductButton({
             className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center"
           >
             {petals.map((p, idx) => {
-              const commonClass =
-                "pointer-events-auto absolute flex h-10 w-10 items-center justify-center rounded-full border border-outline-variant bg-surface text-ink shadow-lift transition-colors hover:border-primary hover:bg-primary hover:text-surface will-change-transform";
+              const commonClass = cn(
+                "pointer-events-auto absolute flex items-center justify-center rounded-full border border-outline-variant bg-surface text-ink shadow-lift transition-colors hover:border-primary hover:bg-primary hover:text-surface will-change-transform",
+                compact ? "h-9 w-9" : "h-10 w-10",
+              );
               if (p.href) {
                 return (
                   <motion.a

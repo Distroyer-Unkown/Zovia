@@ -9,8 +9,9 @@ import { useCurrency } from "@/lib/currency";
 import { cn } from "@/lib/cn";
 import { Price } from "@/components/Price";
 import { ShareProductButton } from "@/components/ShareProductButton";
+import { CartStepperButton } from "@/components/CartStepperButton";
 import { useToast } from "@/components/Toast";
-import { Cart, Check, Heart, Shield, Shipping } from "@/components/icons";
+import { Check, Heart, Shield, Shipping } from "@/components/icons";
 
 const DEFAULT_COLORS = ["Deep Navy & Brushed Silver", "Obsidian Matte", "Warm Sand"];
 const DEFAULT_EDITIONS: ProductEdition[] = [
@@ -66,7 +67,6 @@ export function ProductDetailClient({ product }: { product: Product }) {
   const [selectedColor, setSelectedColor] = useState(colors[0]);
   const [selectedEdition, setSelectedEdition] = useState(editions[0]);
   const [wishlisted, setWishlisted] = useState(false);
-  const [adding, setAdding] = useState(false);
 
   useEffect(() => {
     apiFetch<{ ids: string[] }>("/api/wishlist")
@@ -281,39 +281,13 @@ export function ProductDetailClient({ product }: { product: Product }) {
 
           {/* Actions */}
           <div className="flex items-center gap-3">
-            <button
-              type="button"
-              disabled={adding}
-              onClick={async () => {
-                setAdding(true);
-                try {
-                  await apiFetch("/api/cart", {
-                    method: "POST",
-                    body: JSON.stringify({
-                      productId: product.id,
-                      variant: `${selectedColor.split("&")[0].trim()} · ${selectedEdition.label}`,
-                      qty: 1,
-                    }),
-                  });
-                  emitZoviaSync();
-                  toast(
-                    `${product.title} (${selectedEdition.label}) added to cart`,
-                  );
-                } catch (err) {
-                  toast(
-                    err instanceof Error
-                      ? err.message
-                      : "Could not add item to cart",
-                  );
-                } finally {
-                  setAdding(false);
-                }
-              }}
-              className="inline-flex flex-1 items-center justify-center gap-2 rounded-input bg-primary px-6 py-3.5 text-sm font-semibold text-surface shadow-base transition-colors hover:bg-primary-container disabled:opacity-60"
-            >
-              <Cart className="h-4.5 w-4.5" />
-              <span>{adding ? "Adding…" : "Add to cart"}</span>
-            </button>
+            <CartStepperButton
+              productId={product.id}
+              title={product.title}
+              priceInr={activePriceInr}
+              variant={`${selectedColor.split("&")[0].trim()} · ${selectedEdition.label}`}
+              className="flex-1"
+            />
             <button
               type="button"
               onClick={async () => {

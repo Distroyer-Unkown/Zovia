@@ -14,8 +14,9 @@ import { Price } from "./Price";
 import { RatingBadge } from "./RatingBadge";
 import { DealBadge } from "./DealBadge";
 import { ShareProductButton } from "./ShareProductButton";
+import { CartStepperButton } from "./CartStepperButton";
 import { useToast } from "./Toast";
-import { Cart, Heart } from "./icons";
+import { Heart } from "./icons";
 
 /** Tiny valid PNG so next/image `placeholder="blur"` has something to scale. */
 const BLUR =
@@ -53,8 +54,6 @@ export function ProductCard({
   const reduced = usePrefersReducedMotion();
   const [loaded, setLoaded] = useState(false);
   const [wishlisted, setWishlisted] = useState(initialWishlisted);
-  const [adding, setAdding] = useState(false);
-  const [justAdded, setJustAdded] = useState(false);
   const compared = isCompared(product.id);
 
   useEffect(() => {
@@ -229,45 +228,16 @@ export function ProductCard({
             )}
           </div>
 
-          <button
-            type="button"
-            disabled={adding}
-            onClick={async () => {
-              if (onAddToCart) {
-                onAddToCart(product);
-                return;
-              }
-              setAdding(true);
-              try {
-                await apiFetch("/api/cart", {
-                  method: "POST",
-                  body: JSON.stringify({ productId: product.id, qty: 1 }),
-                });
-                emitZoviaSync();
-                setJustAdded(true);
-                window.setTimeout(() => setJustAdded(false), 1400);
-                toast(`${product.title} added to cart`);
-              } catch (err) {
-                toast(
-                  err instanceof Error
-                    ? err.message
-                    : "Could not add item to cart",
-                );
-              } finally {
-                setAdding(false);
-              }
-            }}
-            aria-label={`Add ${product.title} to cart`}
-            className={cn(
-              "mt-2.5 inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-full border text-[11px] font-semibold transition-all duration-150 active:scale-[0.98] disabled:opacity-60 sm:mt-3 sm:h-9 sm:text-xs",
-              justAdded
-                ? "border-success bg-success-container text-success"
-                : "border-outline-variant bg-surface text-ink hover:border-primary hover:bg-primary hover:text-surface",
-            )}
-          >
-            <Cart className="h-4 w-4" />
-            {adding ? "Adding…" : justAdded ? "✓ Added to bag" : "Add to cart"}
-          </button>
+          <CartStepperButton
+            productId={product.id}
+            title={product.title}
+            priceInr={product.priceInr}
+            compact
+            className="mt-2.5 sm:mt-3"
+            onCustomAdd={
+              onAddToCart ? () => onAddToCart(product) : undefined
+            }
+          />
         </div>
       </div>
     </motion.article>
