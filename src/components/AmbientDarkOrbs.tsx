@@ -7,18 +7,26 @@
 export function AmbientDarkOrbs() {
   return (
     <>
-      {/* Light Mode Orbs */}
+      {/* Light Mode Orbs — Nordic Slate Blue, Ice Mist & Dot-Matrix */}
       <div
         className="pointer-events-none fixed inset-0 z-0 overflow-hidden dark:hidden"
         aria-hidden="true"
       >
-        <div className="orb-drift absolute -left-24 -top-24 h-96 w-96 rounded-full bg-[#463864]/10 blur-3xl" />
         <div
-          className="orb-drift absolute -right-24 top-1/3 h-96 w-96 rounded-full bg-[#fe9ec9]/25 blur-3xl"
+          className="absolute inset-0 opacity-60"
+          style={{
+            backgroundImage:
+              "radial-gradient(rgba(68, 96, 138, 0.08) 1px, transparent 1px)",
+            backgroundSize: "20px 20px",
+          }}
+        />
+        <div className="orb-drift absolute -left-24 -top-24 h-96 w-96 rounded-full bg-[#3b557d]/10 blur-3xl" />
+        <div
+          className="orb-drift absolute -right-24 top-1/3 h-96 w-96 rounded-full bg-[#c5e8f4]/30 blur-3xl"
           style={{ animationDelay: "-7s" }}
         />
         <div
-          className="orb-drift absolute bottom-0 left-1/3 h-80 w-80 rounded-full bg-[#71501e]/10 blur-3xl"
+          className="orb-drift absolute bottom-0 left-1/3 h-80 w-80 rounded-full bg-[#d1d4fd]/20 blur-3xl"
           style={{ animationDelay: "-3s" }}
         />
       </div>

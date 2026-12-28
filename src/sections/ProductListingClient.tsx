@@ -515,7 +515,6 @@ export function ProductListingClient() {
                   product={product}
                   index={i}
                   showWishlist
-                  expandOnClick
                   initialWishlisted={wishlistIds.includes(product.id)}
                 />
               ))}

@@ -176,16 +176,15 @@ export function ThemeToggleSlider({ className }: { className?: string }) {
           </svg>
         </span>
 
-        {/* Matte-satin sliding thumb */}
+        {/* Matte-satin sliding thumb (smooth glide, no stretch) */}
         <span
           aria-hidden="true"
           className={cn(
             "relative z-10 flex h-7 w-8 items-center justify-center rounded-full shadow-sm",
-            "transition-all duration-500 ease-[cubic-bezier(0.22,1.28,0.36,1)]",
+            "transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
             isDark
               ? "translate-x-[32px] bg-[#cbb59b] text-[#261d12]"
-              : "translate-x-0 bg-[#463864] text-white",
-            sliding && "scale-x-[1.14] scale-y-[0.92]",
+              : "translate-x-0 bg-[#3b557d] text-white",
           )}
         >
           {isDark ? (

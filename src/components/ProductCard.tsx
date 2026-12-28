@@ -13,6 +13,7 @@ import { EASE_SURFACE, DUR, usePrefersReducedMotion } from "@/lib/motion";
 import { Price } from "./Price";
 import { RatingBadge } from "./RatingBadge";
 import { DealBadge } from "./DealBadge";
+import { ShareProductButton } from "./ShareProductButton";
 import { useToast } from "./Toast";
 import { Cart, Heart } from "./icons";
 
@@ -125,6 +126,14 @@ export function ProductCard({
           >
             {compared ? "✓ Comparing" : "+ Compare"}
           </button>
+          <div className="absolute bottom-2.5 left-2.5">
+            <ShareProductButton
+              productId={product.id}
+              title={product.title}
+              compact
+              className="opacity-90 transition-opacity sm:opacity-0 sm:group-hover:opacity-100"
+            />
+          </div>
           <button
             type="button"
             onClick={(e) => {

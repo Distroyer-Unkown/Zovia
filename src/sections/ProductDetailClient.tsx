@@ -8,6 +8,7 @@ import { apiFetch, emitZoviaSync } from "@/lib/api";
 import { useCurrency } from "@/lib/currency";
 import { cn } from "@/lib/cn";
 import { Price } from "@/components/Price";
+import { ShareProductButton } from "@/components/ShareProductButton";
 import { useToast } from "@/components/Toast";
 import { Cart, Check, Heart, Shield, Shipping } from "@/components/icons";
 
@@ -353,6 +354,7 @@ export function ProductDetailClient({ product }: { product: Product }) {
                 fill={wishlisted ? "currentColor" : "none"}
               />
             </button>
+            <ShareProductButton productId={product.id} title={product.title} />
           </div>
 
           {/* Seller Information */}
