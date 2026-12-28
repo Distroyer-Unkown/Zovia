@@ -7,6 +7,7 @@ import type { CatalogCategory, Product, SellerRegion } from "@/types";
 import { apiFetch, ZOVIA_SYNC_EVENT } from "@/lib/api";
 import { CATALOG_PRODUCTS } from "@/lib/data";
 import { useCurrency } from "@/lib/currency";
+import { useQuickView } from "@/lib/quickview";
 import { cn } from "@/lib/cn";
 import { ProductCard } from "@/components/ProductCard";
 import { Search } from "@/components/icons";
@@ -47,6 +48,7 @@ function mapNavTabToCategory(tab: string | null): CatalogCategory[] {
 export function ProductListingClient() {
   const searchParams = useSearchParams();
   const { formatPrice } = useCurrency();
+  const { recentlyViewed, openQuickView } = useQuickView();
 
   const initialCategoryParam = searchParams.get("category");
   const initialQueryParam = searchParams.get("q") ?? "";
@@ -513,6 +515,7 @@ export function ProductListingClient() {
                   product={product}
                   index={i}
                   showWishlist
+                  expandOnClick
                   initialWishlisted={wishlistIds.includes(product.id)}
                 />
               ))}
@@ -609,6 +612,44 @@ export function ProductListingClient() {
           )}
         </div>
       </div>
+
+      {/* Interactive Recently Viewed Strip */}
+      {recentlyViewed.length > 0 && (
+        <section className="flex flex-col gap-3 border-t border-outline-variant/60 pt-6">
+          <div className="flex items-center justify-between">
+            <h2 className="font-display text-xl text-ink">
+              Recently Viewed ({recentlyViewed.length})
+            </h2>
+            <span className="text-xs text-variant">
+              Tap any item to expand again
+            </span>
+          </div>
+          <div className="flex gap-3 overflow-x-auto pb-2">
+            {recentlyViewed.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => openQuickView(item)}
+                className="flex min-w-[210px] shrink-0 items-center gap-3 rounded-card border border-outline-variant bg-surface p-2.5 text-left shadow-base transition-transform hover:-translate-y-0.5 hover:border-primary"
+              >
+                <img
+                  src={item.image}
+                  alt={item.imageAlt}
+                  className="h-12 w-12 shrink-0 rounded-input object-cover"
+                />
+                <div className="min-w-0">
+                  <p className="truncate text-xs font-semibold text-ink">
+                    {item.title}
+                  </p>
+                  <p className="font-mono text-[11px] text-primary">
+                    {formatPrice(item.priceInr)}
+                  </p>
+                </div>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

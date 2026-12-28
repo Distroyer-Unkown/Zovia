@@ -19,6 +19,7 @@ interface QuickViewContextValue {
   couponModalOpen: boolean;
   openCouponModal: () => void;
   closeCouponModal: () => void;
+  recentlyViewed: Product[];
 }
 
 const QuickViewContext = createContext<QuickViewContextValue | null>(null);
@@ -29,9 +30,17 @@ export function QuickViewProvider({ children }: { children: ReactNode }) {
   );
   const [cartDrawerOpen, setCartDrawerOpen] = useState(false);
   const [couponModalOpen, setCouponModalOpen] = useState(false);
+  const [recentlyViewed, setRecentlyViewed] = useState<Product[]>([]);
 
   const openQuickView = useCallback((product: Product) => {
     setQuickViewProduct(product);
+    setRecentlyViewed((prev) => {
+      const next = [product, ...prev.filter((p) => p.id !== product.id)].slice(
+        0,
+        6,
+      );
+      return next;
+    });
   }, []);
 
   const closeQuickView = useCallback(() => {
@@ -66,6 +75,7 @@ export function QuickViewProvider({ children }: { children: ReactNode }) {
         couponModalOpen,
         openCouponModal,
         closeCouponModal,
+        recentlyViewed,
       }}
     >
       {children}

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { AnimatePresence, motion } from "framer-motion";
 import { apiFetch, emitZoviaSync } from "@/lib/api";
 import { useCurrency } from "@/lib/currency";
 import { useQuickView } from "@/lib/quickview";
@@ -31,11 +32,10 @@ export function QuickViewModal() {
     setShowAlertInput(false);
   }, [quickViewProduct]);
 
-  if (!quickViewProduct) return null;
-
   const product = quickViewProduct;
 
   async function handleAddToCart() {
+    if (!product) return;
     setAdding(true);
     try {
       await apiFetch("/api/cart", {
@@ -58,6 +58,7 @@ export function QuickViewModal() {
   }
 
   async function handlePriceAlert() {
+    if (!product) return;
     setSubscribingAlert(true);
     try {
       const res = await apiFetch<{ message: string }>("/api/alerts/price-drop", {
@@ -82,17 +83,27 @@ export function QuickViewModal() {
   }
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={`Quick view ${product.title}`}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
-      onClick={closeQuickView}
-    >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="grid w-full max-w-2xl grid-cols-1 overflow-hidden rounded-card border border-outline-variant bg-surface shadow-lift md:grid-cols-12"
-      >
+    <AnimatePresence>
+      {product && (
+        <motion.div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Quick view ${product.title}`}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.18 }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+          onClick={closeQuickView}
+        >
+          <motion.div
+            initial={{ opacity: 0, scale: 0.92, y: 18 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.95, y: 10 }}
+            transition={{ type: "spring", stiffness: 400, damping: 32, mass: 0.75 }}
+            onClick={(e) => e.stopPropagation()}
+            className="grid w-full max-w-2xl grid-cols-1 overflow-hidden rounded-card border border-outline-variant bg-surface shadow-lift will-change-transform md:grid-cols-12"
+          >
         <div className="relative aspect-square bg-seafoam/40 md:col-span-5 md:aspect-auto">
           <Image
             src={product.image}
@@ -231,7 +242,9 @@ export function QuickViewModal() {
             )}
           </div>
         </div>
-      </div>
-    </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }

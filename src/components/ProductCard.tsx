@@ -27,6 +27,8 @@ interface ProductCardProps {
   onAddToCart?: (product: Product) => void;
   showWishlist?: boolean;
   initialWishlisted?: boolean;
+  /** When true, clicking the product expands it in a 120fps Quick-View info modal instead of navigating away. */
+  expandOnClick?: boolean;
   className?: string;
 }
 
@@ -41,6 +43,7 @@ export function ProductCard({
   onAddToCart,
   showWishlist = false,
   initialWishlisted = false,
+  expandOnClick = false,
   className,
 }: ProductCardProps) {
   const { toast } = useToast();
@@ -63,27 +66,48 @@ export function ProductCard({
     <motion.article
       initial={from}
       whileInView={{ opacity: 1, y: 0 }}
-      whileTap={reduced ? undefined : { scale: 0.99 }}
+      whileHover={reduced ? undefined : { y: -4 }}
+      whileTap={reduced ? undefined : { scale: 0.985 }}
       viewport={{ once: true, margin: "-40px" }}
       transition={{ duration: DUR.surface, ease: EASE_SURFACE, delay }}
       className={cn("h-full", className)}
     >
-      <div className="group flex h-full flex-col overflow-hidden rounded-card border border-outline-variant/60 bg-surface shadow-base transition-all duration-200 ease-[var(--ease-surface)] hover:-translate-y-1 hover:shadow-lift">
+      <div className="group flex h-full flex-col overflow-hidden rounded-card border border-outline-variant/60 bg-surface shadow-base transition-all duration-200 ease-[var(--ease-surface)] hover:shadow-lift">
         {/* Media */}
         <div className="relative aspect-[4/5] overflow-hidden bg-seafoam/40 sm:aspect-square">
           {!loaded && <div className="shimmer absolute inset-0" aria-hidden />}
-          <Link href={`/products/${product.id}`} className="block h-full w-full">
-            <Image
-              src={product.image}
-              alt={product.imageAlt}
-              fill
-              sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
-              className="object-cover transition-transform duration-500 ease-[var(--ease-surface)] group-hover:scale-[1.03]"
-              placeholder="blur"
-              blurDataURL={BLUR}
-              onLoadingComplete={() => setLoaded(true)}
-            />
-          </Link>
+          {expandOnClick ? (
+            <button
+              type="button"
+              onClick={() => openQuickView(product)}
+              aria-label={`Inspect ${product.title}`}
+              className="block h-full w-full cursor-pointer text-left"
+            >
+              <Image
+                src={product.image}
+                alt={product.imageAlt}
+                fill
+                sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
+                className="object-cover transition-transform duration-500 ease-[var(--ease-surface)] group-hover:scale-[1.04]"
+                placeholder="blur"
+                blurDataURL={BLUR}
+                onLoadingComplete={() => setLoaded(true)}
+              />
+            </button>
+          ) : (
+            <Link href={`/products/${product.id}`} className="block h-full w-full">
+              <Image
+                src={product.image}
+                alt={product.imageAlt}
+                fill
+                sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
+                className="object-cover transition-transform duration-500 ease-[var(--ease-surface)] group-hover:scale-[1.04]"
+                placeholder="blur"
+                blurDataURL={BLUR}
+                onLoadingComplete={() => setLoaded(true)}
+              />
+            </Link>
+          )}
           <button
             type="button"
             onClick={(e) => {
@@ -165,12 +189,22 @@ export function ProductCard({
             <RatingBadge rating={product.rating} reviews={product.reviews} />
           </div>
           <h3 className="line-clamp-2 font-display text-sm leading-snug text-ink sm:text-lg">
-            <Link
-              href={`/products/${product.id}`}
-              className="transition-colors hover:text-primary"
-            >
-              {product.title}
-            </Link>
+            {expandOnClick ? (
+              <button
+                type="button"
+                onClick={() => openQuickView(product)}
+                className="text-left transition-colors hover:text-primary"
+              >
+                {product.title}
+              </button>
+            ) : (
+              <Link
+                href={`/products/${product.id}`}
+                className="transition-colors hover:text-primary"
+              >
+                {product.title}
+              </Link>
+            )}
           </h3>
           <p className="truncate text-[11px] text-variant sm:text-xs">
             by {product.maker}
