@@ -127,6 +127,21 @@ ul.rounded-card.bg-surface,
   -webkit-backdrop-filter: none !important;
 }
 
+/* Smooth circular View Transition wave when switching themes */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 9999;
+}
+
 @media (max-width: 767px) {
   body {
     padding-bottom: 5rem;

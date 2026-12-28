@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { cn } from "@/lib/cn";
 
 type ThemeMode = "light" | "dark";
@@ -31,24 +31,64 @@ export function ThemeToggleSlider({ className }: { className?: string }) {
     };
   }, []);
 
-  function toggleTheme() {
+  function toggleTheme(e: MouseEvent<HTMLButtonElement>) {
     timerRef.current.forEach((id) => window.clearTimeout(id));
     timerRef.current = [];
 
     const next: ThemeMode = theme === "light" ? "dark" : "light";
-    setSliding(true);
-    setTheme(next);
-    applyTheme(next);
 
-    try {
-      localStorage.setItem(STORAGE_KEY, next);
-    } catch {
-      // ignore
+    const commitTheme = () => {
+      setSliding(true);
+      setTheme(next);
+      applyTheme(next);
+      try {
+        localStorage.setItem(STORAGE_KEY, next);
+      } catch {
+        // ignore
+      }
+      timerRef.current.push(
+        window.setTimeout(() => setSliding(false), 520),
+      );
+    };
+
+    const doc = document as Document & {
+      startViewTransition?: (cb: () => void) => { ready: Promise<void> };
+    };
+    const reduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (!doc.startViewTransition || reduced) {
+      commitTheme();
+      return;
     }
 
-    timerRef.current.push(
-      window.setTimeout(() => setSliding(false), 520),
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+    const endRadius = Math.hypot(
+      Math.max(x, window.innerWidth - x),
+      Math.max(y, window.innerHeight - y),
     );
+
+    const transition = doc.startViewTransition(commitTheme);
+    transition.ready
+      .then(() => {
+        document.documentElement.animate(
+          {
+            clipPath: [
+              `circle(0px at ${x}px ${y}px)`,
+              `circle(${endRadius}px at ${x}px ${y}px)`,
+            ],
+          },
+          {
+            duration: 680,
+            easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+            pseudoElement: "::view-transition-new(root)",
+          },
+        );
+      })
+      .catch(() => {});
   }
 
   const isDark = theme === "dark";
