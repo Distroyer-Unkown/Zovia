@@ -1,35 +1,33 @@
 "use client";
 
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type ReactNode,
-} from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { AnimatePresence, motion } from "framer-motion";
 import { apiFetch, ZOVIA_SYNC_EVENT } from "@/lib/api";
-import { NAV_TABS } from "@/lib/data";
 import { useQuickView } from "@/lib/quickview";
 import { cn } from "@/lib/cn";
-import { useToast } from "./Toast";
 import { SearchBar } from "./SearchBar";
 import { CountryCurrencyDropdown } from "./CountryCurrencyDropdown";
 import { ThemeToggleSlider } from "./ThemeToggleSlider";
-import { Cart, Heart, Offer, Storefront } from "./icons";
+import { Cart, Heart } from "./icons";
+
+const HEADER_LINKS = [
+  { label: "Home", href: "/" },
+  { label: "Shop", href: "/products" },
+  { label: "Collections", href: "/#categories" },
+  { label: "Sell", href: "/sell" },
+  { label: "Support", href: "/help" },
+] as const;
 
 export function Header() {
-  const { toast } = useToast();
-  const { openCartDrawer, openCouponModal } = useQuickView();
+  const { openCartDrawer } = useQuickView();
   const pathname = usePathname();
   const router = useRouter();
-  const active = pathname.startsWith("/products") ? "All Products" : "Discover";
-  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const [cartCount, setCartCount] = useState<number | null>(null);
   const [wishlistCount, setWishlistCount] = useState<number | null>(null);
   const [userName, setUserName] = useState("Aarav");
+  const [searchOpen, setSearchOpen] = useState(false);
 
   useEffect(() => {
     try {
@@ -58,204 +56,151 @@ export function Header() {
         .then((d) => {
           setCartCount(d.cartCount);
           setWishlistCount(d.wishlistCount);
-          setUserName(d.userName);
+          if (d.userName) setUserName(d.userName);
           try {
-            sessionStorage.setItem("zovia_header_cache", JSON.stringify(d));
+            sessionStorage.setItem(
+              "zovia_header_cache",
+              JSON.stringify({
+                cartCount: d.cartCount,
+                wishlistCount: d.wishlistCount,
+                userName: d.userName,
+              }),
+            );
           } catch {
-            // ignore
+            // ignore storage errors
           }
         })
         .catch(() => {});
     }
+
     syncCounts();
     window.addEventListener(ZOVIA_SYNC_EVENT, syncCounts);
     return () => window.removeEventListener(ZOVIA_SYNC_EVENT, syncCounts);
   }, []);
 
-  const navigateTab = useCallback(
-    (tab: string) => {
-      if (tab === "Discover") {
-        router.push("/");
-      } else if (tab === "All Products") {
-        router.push("/products");
-      } else {
-        router.push(`/products?category=${encodeURIComponent(tab)}`);
-      }
-    },
-    [router],
-  );
+  useEffect(() => {
+    setSearchOpen(false);
+  }, [pathname]);
 
-  const onTabKeyDown = useCallback(
-    (e: KeyboardEvent, idx: number) => {
-      const len = NAV_TABS.length;
-      let target = -1;
-      if (e.key === "ArrowRight") target = (idx + 1) % len;
-      else if (e.key === "ArrowLeft") target = (idx - 1 + len) % len;
-      else if (e.key === "Home") target = 0;
-      else if (e.key === "End") target = len - 1;
-      else return;
-      e.preventDefault();
-      tabRefs.current[target]?.focus();
-      navigateTab(NAV_TABS[target]);
-    },
-    [navigateTab],
-  );
+  function isActiveLink(href: string) {
+    if (href === "/") return pathname === "/";
+    if (href.startsWith("/#")) return false;
+    return pathname.startsWith(href);
+  }
 
   return (
-    <header className="sticky top-0 z-40 border-b border-outline-variant bg-surface">
-      {/* ---- Top utility bar ---- */}
-      <div className="mx-auto flex max-w-7xl items-center gap-4 px-4 py-3 lg:gap-6 lg:px-6">
-        {/* Wordmark */}
+    <header className="sticky top-0 z-40 border-b border-outline-variant/60 bg-surface">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 lg:px-6">
+        {/* Left: Minimalist ZOVIA Wordmark */}
         <Link
           href="/"
           aria-label="Zovia home"
           className="group flex shrink-0 items-center gap-2"
         >
-          <svg
-            viewBox="0 0 32 32"
-            className="h-7 w-7 text-primary transition-transform duration-300 group-hover:rotate-6 group-hover:scale-105"
-            fill="none"
-            aria-hidden="true"
-          >
-            <rect width="32" height="32" rx="6" fill="currentColor" />
-            <path
-              d="M9 10H23L11 22H23"
-              stroke="var(--color-surface)"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-          <span className="font-display text-[1.5rem] leading-none tracking-[0.04em] text-ink">
+          <span className="font-display text-[1.35rem] font-medium leading-none tracking-[0.14em] text-ink transition-opacity group-hover:opacity-80">
             ZOVIA
           </span>
         </Link>
 
-        {/* Right cluster */}
-        <div className="ml-auto flex min-w-0 flex-1 items-center justify-end gap-1.5 sm:gap-2.5">
-          <SearchBar
-            className="hidden w-full max-w-xs md:flex lg:max-w-sm"
-            onSearch={(q) =>
-              router.push(q ? `/products?q=${encodeURIComponent(q)}` : "/products")
-            }
-          />
+        {/* Center: Clean single-row navigation */}
+        <nav
+          aria-label="Primary"
+          className="hidden items-center gap-7 md:flex lg:gap-9"
+        >
+          {HEADER_LINKS.map((item) => {
+            const active = isActiveLink(item.href);
+            return (
+              <Link
+                key={item.label}
+                href={item.href}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "text-sm transition-colors duration-150",
+                  active
+                    ? "font-semibold text-ink"
+                    : "font-normal text-variant hover:text-ink",
+                )}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
+        </nav>
+
+        {/* Right: Minimal icon cluster */}
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+          <button
+            type="button"
+            onClick={() => setSearchOpen((v) => !v)}
+            aria-label={searchOpen ? "Close search" : "Open search"}
+            aria-expanded={searchOpen}
+            className={cn(
+              "flex h-9 w-9 items-center justify-center rounded-full text-ink transition-colors duration-150 hover:bg-seafoam/60",
+              searchOpen && "bg-primary-tint text-primary",
+            )}
+          >
+            <SearchIcon />
+          </button>
 
           <ThemeToggleSlider />
 
           <CountryCurrencyDropdown className="shrink-0" />
 
-          {/* User */}
-          <Link
-            href="/account"
-            aria-label={`Your account, ${userName}`}
-            className="hidden h-11 items-center gap-2 rounded-pill border border-transparent px-1.5 text-left transition-colors duration-150 hover:border-outline-variant sm:flex"
-          >
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-sm font-semibold text-surface">
-              {userName[0]?.toUpperCase() ?? "A"}
-            </span>
-            <span className="hidden text-sm font-medium text-ink lg:block">
-              {userName}
-            </span>
-          </Link>
-
-          {/* Wishlist */}
           <WishlistButton
             label={`Wishlist, ${wishlistCount ?? 0} items`}
             badge={wishlistCount === null ? "·" : String(wishlistCount)}
           >
-            <Heart className="h-[22px] w-[22px]" />
+            <Heart className="h-[19px] w-[19px]" />
           </WishlistButton>
 
-          {/* Cart — opens instant slide-over drawer */}
+          <Link
+            href="/account"
+            aria-label={`Your account, ${userName}`}
+            className="hidden h-9 w-9 items-center justify-center rounded-full text-ink transition-colors duration-150 hover:bg-seafoam/60 sm:flex"
+          >
+            <UserIcon />
+          </Link>
+
           <button
             type="button"
             onClick={openCartDrawer}
             aria-label={`Shopping cart, ${cartCount ?? 0} items`}
-            className="relative inline-flex h-9 items-center gap-1.5 rounded-full bg-primary-tint px-3 text-on-primary-tint transition-colors duration-150 hover:bg-primary/15 sm:h-10"
+            className="relative flex h-9 w-9 items-center justify-center rounded-full text-ink transition-colors duration-150 hover:bg-seafoam/60"
           >
-            <Cart className="h-5 w-5" />
-            <span className="text-sm font-semibold tabular-nums">
+            <Cart className="h-[19px] w-[19px]" />
+            <span
+              aria-hidden
+              className="absolute -right-0.5 -top-0.5 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-primary px-1 font-mono text-[10px] font-semibold leading-none text-surface tabular-nums"
+            >
               {cartCount === null ? "·" : cartCount}
             </span>
           </button>
         </div>
       </div>
 
-      {/* ---- Mobile search bar ---- */}
-      <div className="border-t border-outline-variant/60 bg-surface px-4 py-2 md:hidden">
-        <SearchBar
-          onSearch={(q) => {
-            router.push(
-              q ? `/products?q=${encodeURIComponent(q)}` : "/products",
-            );
-          }}
-        />
-      </div>
-
-      {/* ---- Nav tabs ---- */}
-      <nav
-        aria-label="Primary"
-        className="border-t border-outline-variant/60 bg-surface/95 backdrop-blur"
-      >
-        <div className="mx-auto flex h-11 max-w-7xl items-center gap-2 px-4 lg:px-6">
-          <div
-            role="tablist"
-            aria-label="Shop sections"
-            className="flex h-full flex-1 items-center gap-6 overflow-x-auto"
+      {/* Expandable minimalist search bar */}
+      <AnimatePresence initial={false}>
+        {searchOpen && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.16, ease: [0.2, 0, 0, 1] }}
+            className="overflow-hidden border-t border-outline-variant/50 bg-surface"
           >
-            {NAV_TABS.map((tab, i) => {
-              const isActive = tab === active;
-              return (
-                <button
-                  key={tab}
-                  ref={(el) => {
-                    tabRefs.current[i] = el;
-                  }}
-                  role="tab"
-                  type="button"
-                  aria-selected={isActive}
-                  tabIndex={isActive ? 0 : -1}
-                  onClick={() => navigateTab(tab)}
-                  onKeyDown={(e) => onTabKeyDown(e, i)}
-                  className={cn(
-                    "relative h-full whitespace-nowrap text-sm transition-colors duration-150",
-                    isActive ? "font-semibold text-primary" : "text-variant hover:text-ink",
-                  )}
-                >
-                  {tab}
-                  {/* Teal underline */}
-                  <span
-                    aria-hidden
-                    className={cn(
-                      "absolute inset-x-0 -bottom-px h-0.5 transition-all duration-200 ease-[var(--ease-surface)]",
-                      isActive ? "bg-primary opacity-100" : "bg-transparent opacity-0",
-                    )}
-                  />
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Right-aligned coupons + sell */}
-          <div className="hidden shrink-0 items-center gap-6 pl-4 md:flex">
-            <button
-              type="button"
-              onClick={openCouponModal}
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary underline-offset-4 hover:underline"
-            >
-              <Offer className="h-[18px] w-[18px]" />
-              Coupons (2)
-            </button>
-            <Link
-              href="/sell"
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary underline-offset-4 hover:underline"
-            >
-              <Storefront className="h-[18px] w-[18px]" />
-              Sell on Zovia
-            </Link>
-          </div>
-        </div>
-      </nav>
+            <div className="mx-auto max-w-2xl px-4 py-2.5">
+              <SearchBar
+                onSearch={(q) => {
+                  setSearchOpen(false);
+                  router.push(
+                    q ? `/products?q=${encodeURIComponent(q)}` : "/products",
+                  );
+                }}
+              />
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </header>
   );
 }
@@ -273,12 +218,12 @@ function WishlistButton({
     <Link
       href="/account?tab=wishlist"
       aria-label={label}
-      className="relative flex h-10 w-10 items-center justify-center rounded-full text-ink transition-colors duration-150 hover:bg-seafoam/60"
+      className="relative flex h-9 w-9 items-center justify-center rounded-full text-ink transition-colors duration-150 hover:bg-seafoam/60"
     >
       {children}
       <span
         aria-hidden
-        className="absolute -right-0.5 -top-0.5 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-primary px-1 font-mono text-[10px] font-semibold leading-none text-surface"
+        className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 font-mono text-[9px] font-semibold leading-none text-surface"
       >
         {badge}
       </span>
@@ -290,7 +235,7 @@ function SearchIcon() {
   return (
     <svg
       viewBox="0 0 24 24"
-      className="h-5 w-5"
+      className="h-[19px] w-[19px]"
       fill="none"
       stroke="currentColor"
       strokeWidth="1.75"
@@ -300,6 +245,24 @@ function SearchIcon() {
     >
       <circle cx="11" cy="11" r="7" />
       <path d="m20 20-3.2-3.2" />
+    </svg>
+  );
+}
+
+function UserIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className="h-[19px] w-[19px]"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 20c0-3.5 3.6-6 8-6s8 2.5 8 6" />
     </svg>
   );
 }
