@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, emitZoviaSync } from "@/lib/api";
 import { useCurrency } from "@/lib/currency";
 import { cn } from "@/lib/cn";
 import { useToast } from "@/components/Toast";
@@ -62,7 +62,7 @@ export function SellerDashboardClient() {
 
   const [activeTab, setActiveTab] = useState<"overview" | "catalog" | "coupons">("overview");
   const [showAddForm, setShowAddForm] = useState(false);
-  const [activeProducts, setActiveProducts] = useState(48);
+  const [activeProducts, setActiveProducts] = useState(0);
   const [catalogItems, setCatalogItems] = useState<
     Array<{ id: string; title: string; priceInr: number; category?: string }>
   >([]);
@@ -167,6 +167,7 @@ export function SellerDashboardClient() {
       });
       setCatalogItems((prev) => [res.product, ...prev]);
       setActiveProducts((c) => c + 1);
+      emitZoviaSync();
       toast(`Added "${newTitle.trim()}" to your catalog`);
       setNewTitle("");
       setNewPrice("");

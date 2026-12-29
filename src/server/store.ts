@@ -1,5 +1,4 @@
 import type { Product } from "@/types";
-import { CATALOG_PRODUCTS, PRODUCTS } from "@/lib/data";
 import { hashPassword } from "./crypto";
 import type {
   CartState,
@@ -27,14 +26,7 @@ export interface ZoviaStoreData {
 const DEMO_USER_ID = "usr_aarav_01";
 
 function createSeedStore(): ZoviaStoreData {
-  const seenIds = new Set<string>();
   const products: Product[] = [];
-  for (const p of [...CATALOG_PRODUCTS, ...PRODUCTS]) {
-    if (!seenIds.has(p.id)) {
-      seenIds.add(p.id);
-      products.push({ ...p });
-    }
-  }
 
   const demoUser: UserRecord = {
     id: DEMO_USER_ID,

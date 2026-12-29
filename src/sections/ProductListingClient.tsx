@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import type { CatalogCategory, Product, SellerRegion } from "@/types";
 import { apiFetch, ZOVIA_SYNC_EVENT } from "@/lib/api";
-import { CATALOG_PRODUCTS } from "@/lib/data";
 import { useCurrency } from "@/lib/currency";
 import { useQuickView } from "@/lib/quickview";
 import { cn } from "@/lib/cn";
@@ -53,18 +52,23 @@ export function ProductListingClient() {
   const initialCategoryParam = searchParams.get("category");
   const initialQueryParam = searchParams.get("q") ?? "";
 
-  const [allProducts, setAllProducts] = useState<Product[]>(CATALOG_PRODUCTS);
+  const [allProducts, setAllProducts] = useState<Product[]>([]);
   const [wishlistIds, setWishlistIds] = useState<string[]>([]);
-  const [viewState, setViewState] = useState<CatalogViewState>("ready");
+  const [viewState, setViewState] = useState<CatalogViewState>("loading");
 
   useEffect(() => {
-    apiFetch<{ items: Product[] }>("/api/products?pageSize=50")
-      .then((data) => {
-        if (Array.isArray(data.items) && data.items.length > 0) {
-          setAllProducts(data.items);
-        }
-      })
-      .catch(() => {});
+    function loadProducts() {
+      apiFetch<{ items: Product[] }>("/api/products?pageSize=50")
+        .then((data) => {
+          setAllProducts(Array.isArray(data.items) ? data.items : []);
+          setViewState("ready");
+        })
+        .catch(() => {
+          setAllProducts([]);
+          setViewState("ready");
+        });
+    }
+    loadProducts();
 
     function syncWishlist() {
       apiFetch<{ ids: string[] }>("/api/wishlist")
@@ -74,8 +78,13 @@ export function ProductListingClient() {
         .catch(() => {});
     }
     syncWishlist();
-    window.addEventListener(ZOVIA_SYNC_EVENT, syncWishlist);
-    return () => window.removeEventListener(ZOVIA_SYNC_EVENT, syncWishlist);
+
+    const onSync = () => {
+      loadProducts();
+      syncWishlist();
+    };
+    window.addEventListener(ZOVIA_SYNC_EVENT, onSync);
+    return () => window.removeEventListener(ZOVIA_SYNC_EVENT, onSync);
   }, []);
   const [searchQuery, setSearchQuery] = useState(initialQueryParam);
   const [selectedCategories, setSelectedCategories] = useState<CatalogCategory[]>(
@@ -549,19 +558,31 @@ export function ProductListingClient() {
                 <Search className="h-7 w-7" />
               </div>
               <h2 className="font-display text-2xl text-ink">
-                No products match your filters
+                {allProducts.length === 0
+                  ? "No products listed yet"
+                  : "No products match your filters"}
               </h2>
               <p className="max-w-md text-sm leading-relaxed text-variant">
-                Try widening your price range or clearing a category filter to
-                see verified listings from our global sellers.
+                {allProducts.length === 0
+                  ? "Verified sellers haven't added products to the catalog yet. Head to the Seller Dashboard to publish your first listing."
+                  : "Try widening your price range or clearing a category filter to see verified listings from our global sellers."}
               </p>
-              <button
-                type="button"
-                onClick={resetAllFilters}
-                className="rounded-input bg-primary px-5 py-2.5 text-sm font-semibold text-surface transition-colors hover:bg-primary-container"
-              >
-                Clear all filters
-              </button>
+              {allProducts.length === 0 ? (
+                <Link
+                  href="/sell/dashboard"
+                  className="rounded-input bg-primary px-5 py-2.5 text-sm font-semibold text-surface transition-colors hover:bg-primary-container"
+                >
+                  Add a product as seller
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  onClick={resetAllFilters}
+                  className="rounded-input bg-primary px-5 py-2.5 text-sm font-semibold text-surface transition-colors hover:bg-primary-container"
+                >
+                  Clear all filters
+                </button>
+              )}
             </div>
           )}
 

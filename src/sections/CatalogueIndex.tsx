@@ -58,7 +58,7 @@ export function CatalogueIndex() {
   useEffect(() => {
     apiFetch<{ items: Product[] }>("/api/products?pageSize=50")
       .then((res) => {
-        if (Array.isArray(res.items) && res.items.length > 0) {
+        if (Array.isArray(res.items)) {
           setCategories(computeCategoryCounts(res.items));
         }
       })
