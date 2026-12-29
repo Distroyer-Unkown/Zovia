@@ -36,7 +36,7 @@ export function AmbientDarkOrbs() {
         />
       </div>
 
-      {/* Dark Mode — subtle Monochrome Obsidian radial washes */}
+      {/* Dark Mode — Exact Stitch Ambient Refraction Orbs (balanced glow, zero blur-3xl lag) */}
       <div
         className="pointer-events-none fixed inset-0 z-0 hidden overflow-hidden dark:block"
         aria-hidden="true"
@@ -50,17 +50,24 @@ export function AmbientDarkOrbs() {
           }}
         />
         <div
-          className="absolute -left-24 -top-24 h-96 w-96 rounded-full"
+          className="absolute -left-24 -top-24 h-[28rem] w-[28rem] rounded-full"
           style={{
             background:
-              "radial-gradient(circle, rgba(255,255,255,0.045) 0%, transparent 70%)",
+              "radial-gradient(circle, rgba(255,255,255,0.085) 0%, rgba(255,255,255,0.025) 45%, transparent 72%)",
           }}
         />
         <div
-          className="absolute -right-24 top-1/3 h-96 w-96 rounded-full"
+          className="absolute -right-24 top-1/3 h-[28rem] w-[28rem] rounded-full"
           style={{
             background:
-              "radial-gradient(circle, rgba(255,255,255,0.03) 0%, transparent 70%)",
+              "radial-gradient(circle, rgba(255,255,255,0.055) 0%, rgba(46,46,46,0.20) 45%, transparent 72%)",
+          }}
+        />
+        <div
+          className="absolute bottom-0 left-1/3 h-[22rem] w-[22rem] rounded-full"
+          style={{
+            background:
+              "radial-gradient(circle, rgba(255,255,255,0.04) 0%, rgba(38,38,38,0.14) 45%, transparent 72%)",
           }}
         />
       </div>
