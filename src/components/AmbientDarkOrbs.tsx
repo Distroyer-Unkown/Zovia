@@ -42,10 +42,10 @@ export function AmbientDarkOrbs() {
         aria-hidden="true"
       >
         <div
-          className="absolute inset-0 opacity-45"
+          className="absolute inset-0 opacity-60"
           style={{
             backgroundImage:
-              "radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px)",
+              "radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px)",
             backgroundSize: "22px 22px",
           }}
         />

@@ -150,15 +150,14 @@ html.theme-transitioning *::after {
 }
 
 /* ------------------------------------------------------------------ *
- * Dark Theme (Monochrome Obsidian & Crisp White — from Stitch 8140013989017715539)
- * Tuned for low eye strain and comfortable long-session browsing.
+ * Dark Theme (Exact Stitch 8140013989017715539 — Monochrome Obsidian)
  * Scoped strictly to html[data-theme="dark"] — light theme untouched.
  * ------------------------------------------------------------------ */
 html[data-theme="dark"] {
   color-scheme: dark;
   --color-background: #0b0b0b;
   --color-surface: #141414;
-  --color-primary: #f5f5f5;
+  --color-primary: #ffffff;
   --color-primary-container: #d4d4d4;
   --color-primary-tint: #242424;
   --color-on-primary-tint: #ffffff;
@@ -166,23 +165,27 @@ html[data-theme="dark"] {
   --color-variant: #a8a8a8;
   --color-seafoam: #1a1a1a;
   --color-mist: #2f2f2f;
-  --color-success: #4ade80;
-  --color-success-container: #14532d;
-  --color-warning: #fbbf24;
-  --color-warning-container: #78350f;
-  --color-error: #e5a09b;
-  --color-error-container: #7a2e2e;
+  --color-success: #ffffff;
+  --color-success-container: #2a2a2a;
+  --color-warning: #d4d4d4;
+  --color-warning-container: #2a2a2a;
+  --color-error: #e2e2e2;
+  --color-error-container: #353535;
   --color-outline: #777777;
   --color-outline-variant: #2c2c2c;
-  --shadow-base: 0 4px 18px -4px rgba(0, 0, 0, 0.55);
-  --shadow-lift: 0 18px 38px -12px rgba(0, 0, 0, 0.72);
+  --shadow-base:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 16px 36px -12px rgba(0, 0, 0, 0.65);
+  --shadow-lift:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 20px 40px -12px rgba(0, 0, 0, 0.75);
 }
 
 html[data-theme="dark"] body {
   background-color: #0b0b0b;
   background-image:
-    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(255, 255, 255, 0.04), transparent),
-    radial-gradient(ellipse 60% 40% at 85% 15%, rgba(255, 255, 255, 0.025), transparent),
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(255, 255, 255, 0.045), transparent),
+    radial-gradient(ellipse 60% 40% at 85% 15%, rgba(255, 255, 255, 0.03), transparent),
     linear-gradient(180deg, #080808 0%, #0e0e0e 50%, #141414 100%);
   background-attachment: fixed;
 }
@@ -201,42 +204,54 @@ html[data-theme="dark"] body {
   animation: orbDrift 14s ease-in-out infinite;
 }
 
-/* Stitch Monochrome Obsidian Surfaces & Satin White CTAs (Dark Mode Only) */
+/* Exact Stitch .glass-header, .glass-panel, .card-3d, .btn-glow (Dark Mode Only) */
 html[data-theme="dark"] header.sticky {
-  background: rgba(11, 11, 11, 0.88) !important;
+  background: rgba(11, 11, 11, 0.84) !important;
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
   border-bottom-color: rgba(255, 255, 255, 0.1) !important;
 }
 
+html[data-theme="dark"] header.sticky nav[aria-label="Primary"] {
+  background: rgba(5, 5, 5, 0.6) !important;
+  border-top-color: rgba(44, 44, 44, 0.5) !important;
+}
+
 html[data-theme="dark"] .rounded-card.bg-surface {
-  background: #141414;
-  border-color: #2c2c2c;
-  box-shadow: var(--shadow-base);
+  background: rgba(22, 22, 22, 0.82);
+  border-color: rgba(255, 255, 255, 0.1);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 16px 36px -12px rgba(0, 0, 0, 0.65);
   transition:
-    transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    box-shadow 200ms ease,
-    border-color 200ms ease;
+    transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 280ms ease,
+    border-color 280ms ease;
 }
 
 html[data-theme="dark"] .rounded-card.bg-surface:hover {
-  border-color: rgba(255, 255, 255, 0.24);
+  border-color: rgba(255, 255, 255, 0.28);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
     0 20px 40px -12px rgba(0, 0, 0, 0.75);
 }
 
 html[data-theme="dark"] button.bg-primary,
 html[data-theme="dark"] a.bg-primary {
-  background: #f5f5f5;
+  background: #ffffff;
   color: #0b0b0b;
-  box-shadow: 0 6px 18px -4px rgba(255, 255, 255, 0.14);
+  box-shadow: 0 6px 20px -4px rgba(255, 255, 255, 0.18);
 }
 
 html[data-theme="dark"] button.bg-primary:hover,
 html[data-theme="dark"] a.bg-primary:hover {
   background: #e5e5e5;
-  box-shadow: 0 10px 24px -4px rgba(255, 255, 255, 0.2);
+  box-shadow: 0 10px 26px -4px rgba(255, 255, 255, 0.26);
+}
+
+html[data-theme="dark"] footer {
+  background: rgba(8, 8, 8, 0.9) !important;
+  border-top-color: rgba(44, 44, 44, 0.5) !important;
 }
 
 html[data-theme="dark"] .bg-ink {
