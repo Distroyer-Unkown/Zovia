@@ -148,20 +148,20 @@ export function FloatingHeroLayers({
                 y: { duration: 5.5, repeat: Infinity, ease: "easeInOut" },
               }
         }
-        className="rounded-card border border-outline-variant bg-surface/95 p-3.5 text-ink shadow-lift backdrop-blur-md dark:border-white/15 dark:bg-[#141414]/90"
+        className="rounded-card border border-outline-variant bg-white/95 p-3.5 text-[#0b0b0b] shadow-lift backdrop-blur-md dark:border-white/15 dark:bg-[#141414]/92 dark:text-[#f5f5f5]"
       >
         <div className="flex items-center justify-between gap-2">
-          <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-primary">
+          <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#0b0b0b] dark:text-white">
             Verified Atelier
           </span>
-          <span className="rounded-pill bg-success-container px-2 py-0.5 font-mono text-[10px] font-semibold text-success">
+          <span className="rounded-pill bg-success-container px-2 py-0.5 font-mono text-[10px] font-semibold text-success dark:bg-[#2a2a2a] dark:text-white">
             99.4% ★
           </span>
         </div>
-        <p className="mt-1.5 font-display text-base font-medium text-ink">
+        <p className="mt-1.5 font-display text-base font-medium text-[#0b0b0b] dark:text-[#f5f5f5]">
           SoundCraft Global
         </p>
-        <p className="text-[11px] text-variant">
+        <p className="text-[11px] text-[#525252] dark:text-[#a8a8a8]">
           Bengaluru · 4,800+ global orders
         </p>
       </motion.div>
