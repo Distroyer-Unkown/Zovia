@@ -71,8 +71,9 @@ export function CheckoutClient() {
   const [loadingCart, setLoadingCart] = useState(true);
   const [selectedAddress, setSelectedAddress] = useState("home");
   const [selectedShipping, setSelectedShipping] = useState("express");
-  const [couponInput, setCouponInput] = useState("SAVE20");
-  const [appliedCoupon, setAppliedCoupon] = useState<string | null>("SAVE20");
+  const [couponInput, setCouponInput] = useState("");
+  const [appliedCoupon, setAppliedCoupon] = useState<string | null>(null);
+  const [serverDiscountInr, setServerDiscountInr] = useState<number | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [showAddAddr, setShowAddAddr] = useState(false);
   const [savingAddr, setSavingAddr] = useState(false);
@@ -87,6 +88,7 @@ export function CheckoutClient() {
     apiFetch<{
       items: Array<{ id: string; title: string; qty: number; lineTotalInr: number }>;
       couponCode: string | null;
+      discountInr?: number;
     }>("/api/cart")
       .then((data) => {
         if (Array.isArray(data.items)) {
@@ -99,6 +101,20 @@ export function CheckoutClient() {
           );
           setAppliedCoupon(data.couponCode);
           setCouponInput(data.couponCode ?? "");
+          setServerDiscountInr(
+            typeof data.discountInr === "number" ? data.discountInr : null,
+          );
+          if (data.couponCode && typeof data.discountInr === "number") {
+            setCouponFeedback({
+              text:
+                data.discountInr > 0
+                  ? `${data.couponCode} applied (−${formatPrice(data.discountInr)}).`
+                  : `${data.couponCode} applied.`,
+              valid: true,
+            });
+          } else {
+            setCouponFeedback({ text: "", valid: true });
+          }
         }
       })
       .catch(() => {
@@ -145,7 +161,7 @@ export function CheckoutClient() {
     text: string;
     valid: boolean;
   }>({
-    text: "SAVE20 applied: 20% off eligible items.",
+    text: "",
     valid: true,
   });
 
@@ -155,11 +171,12 @@ export function CheckoutClient() {
   );
 
   const discountInr = useMemo(() => {
+    if (serverDiscountInr !== null) return serverDiscountInr;
     if (appliedCoupon === "SAVE20") {
       return Math.round(subtotalInr * 0.2);
     }
     return 0;
-  }, [appliedCoupon, subtotalInr]);
+  }, [serverDiscountInr, appliedCoupon, subtotalInr]);
 
   const shippingCostInr =
     SHIPPING_METHODS.find((m) => m.id === selectedShipping)?.costInr ?? 0;
@@ -171,28 +188,36 @@ export function CheckoutClient() {
   async function validateCoupon() {
     const val = couponInput.trim().toUpperCase();
     try {
-      await apiFetch("/api/cart/coupon", {
+      const res = await apiFetch<{
+        applied: boolean;
+        description: string | null;
+        couponCode: string | null;
+        discountInr: number;
+      }>("/api/cart/coupon", {
         method: "POST",
         body: JSON.stringify({ code: val || null }),
       });
-      setAppliedCoupon(val || null);
-      setCouponInput(val);
+      setAppliedCoupon(res.couponCode ?? (val || null));
+      setCouponInput(res.couponCode ?? val);
+      setServerDiscountInr(
+        typeof res.discountInr === "number" ? res.discountInr : 0,
+      );
       setCouponFeedback({
-        text:
-          val === "SAVE20"
-            ? "SAVE20 applied: 20% off eligible items."
-            : val === "FREESHIP"
-              ? "FREESHIP applied successfully."
-              : "Coupon cleared.",
+        text: !val
+          ? "Coupon cleared."
+          : res.description
+            ? `${val}: ${res.description}`
+            : `${val} applied.`,
         valid: true,
       });
     } catch (err) {
       setAppliedCoupon(null);
+      setServerDiscountInr(null);
       setCouponFeedback({
         text:
           err instanceof Error
             ? err.message
-            : "Invalid coupon code. Try SAVE20 or FREESHIP.",
+            : "Invalid coupon code. Try SAVE20, FREESHIP, or a seller coupon.",
         valid: false,
       });
     }
