@@ -236,16 +236,49 @@ export function ShoppingCartClient() {
   const [items, setItems] = useState<CartItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [previewEmpty, setPreviewEmpty] = useState(false);
-  const [couponInput, setCouponInput] = useState("SAVE20");
-  const [appliedCoupon, setAppliedCoupon] = useState<string | null>("SAVE20");
+  const [couponInput, setCouponInput] = useState("");
+  const [appliedCoupon, setAppliedCoupon] = useState<string | null>(null);
+  const [serverTotals, setServerTotals] = useState<{
+    discountInr: number;
+    gstInr: number;
+    totalInr: number;
+  } | null>(null);
+
+  function applyServerTotals(data: {
+    couponCode?: string | null;
+    discountInr?: number;
+    gstInr?: number;
+    totalInr?: number;
+  }) {
+    setAppliedCoupon(data.couponCode ?? null);
+    if (
+      typeof data.discountInr === "number" &&
+      typeof data.gstInr === "number" &&
+      typeof data.totalInr === "number"
+    ) {
+      setServerTotals({
+        discountInr: data.discountInr,
+        gstInr: data.gstInr,
+        totalInr: data.totalInr,
+      });
+    } else {
+      setServerTotals(null);
+    }
+  }
 
   useEffect(() => {
-    apiFetch<{ items: CartItem[]; couponCode: string | null }>("/api/cart")
+    apiFetch<{
+      items: CartItem[];
+      couponCode: string | null;
+      discountInr?: number;
+      gstInr?: number;
+      totalInr?: number;
+    }>("/api/cart")
       .then((data) => {
         if (Array.isArray(data.items)) {
           setItems(data.items);
-          setAppliedCoupon(data.couponCode);
           setCouponInput(data.couponCode ?? "");
+          applyServerTotals(data);
         }
       })
       .catch(() => {
@@ -265,15 +298,16 @@ export function ShoppingCartClient() {
   );
 
   const discountInr = useMemo(() => {
+    if (serverTotals) return serverTotals.discountInr;
     if (appliedCoupon === "SAVE20") {
       return Math.round(subtotalInr * 0.2);
     }
     return 0;
-  }, [appliedCoupon, subtotalInr]);
+  }, [serverTotals, appliedCoupon, subtotalInr]);
 
   const taxableInr = Math.max(0, subtotalInr - discountInr);
-  const gstInr = Math.round(taxableInr * 0.18);
-  const totalInr = taxableInr + gstInr;
+  const gstInr = serverTotals ? serverTotals.gstInr : Math.round(taxableInr * 0.18);
+  const totalInr = serverTotals ? serverTotals.totalInr : taxableInr + gstInr;
 
   const isEmpty = previewEmpty || items.length === 0;
 
@@ -286,16 +320,20 @@ export function ShoppingCartClient() {
         .map((item) => (item.id === id ? { ...item, qty: nextQty } : item))
         .filter((item) => item.qty > 0),
     );
+    setServerTotals(null);
     try {
-      const res = await apiFetch<{ items: CartItem[]; couponCode: string | null }>(
-        "/api/cart",
-        {
-          method: "PATCH",
-          body: JSON.stringify({ itemId: id, qty: nextQty }),
-        },
-      );
+      const res = await apiFetch<{
+        items: CartItem[];
+        couponCode: string | null;
+        discountInr?: number;
+        gstInr?: number;
+        totalInr?: number;
+      }>("/api/cart", {
+        method: "PATCH",
+        body: JSON.stringify({ itemId: id, qty: nextQty }),
+      });
       setItems(res.items);
-      setAppliedCoupon(res.couponCode);
+      applyServerTotals(res);
       emitZoviaSync();
     } catch (err) {
       toast(err instanceof Error ? err.message : "Could not update quantity");
@@ -304,14 +342,18 @@ export function ShoppingCartClient() {
 
   async function removeItem(item: CartItem) {
     setItems((prev) => prev.filter((i) => i.id !== item.id));
+    setServerTotals(null);
     toast(`Removed ${item.title} from cart`);
     try {
-      const res = await apiFetch<{ items: CartItem[]; couponCode: string | null }>(
-        `/api/cart?itemId=${encodeURIComponent(item.id)}`,
-        { method: "DELETE" },
-      );
+      const res = await apiFetch<{
+        items: CartItem[];
+        couponCode: string | null;
+        discountInr?: number;
+        gstInr?: number;
+        totalInr?: number;
+      }>(`/api/cart?itemId=${encodeURIComponent(item.id)}`, { method: "DELETE" });
       setItems(res.items);
-      setAppliedCoupon(res.couponCode);
+      applyServerTotals(res);
       emitZoviaSync();
     } catch (err) {
       toast(err instanceof Error ? err.message : "Could not remove item");
@@ -322,26 +364,46 @@ export function ShoppingCartClient() {
     const code = couponInput.trim().toUpperCase();
     if (!code) {
       setAppliedCoupon(null);
+      setServerTotals(null);
       toast("Coupon cleared");
-      void apiFetch("/api/cart/coupon", {
+      void apiFetch<{
+        couponCode?: string | null;
+        discountInr?: number;
+        gstInr?: number;
+        totalInr?: number;
+      }>("/api/cart/coupon", {
         method: "POST",
         body: JSON.stringify({ code: null }),
-      }).catch(() => {});
+      })
+        .then((res) => applyServerTotals(res))
+        .catch(() => {});
       return;
     }
     try {
-      await apiFetch("/api/cart/coupon", {
+      const res = await apiFetch<{
+        applied: boolean;
+        description: string | null;
+        couponCode: string | null;
+        discountInr: number;
+        gstInr: number;
+        totalInr: number;
+      }>("/api/cart/coupon", {
         method: "POST",
         body: JSON.stringify({ code }),
       });
-      setAppliedCoupon(code);
-      setCouponInput(code);
-      toast(`Coupon ${code} applied`);
+      applyServerTotals(res);
+      setCouponInput(res.couponCode ?? code);
+      emitZoviaSync();
+      toast(
+        res.discountInr > 0
+          ? `Coupon ${code} applied — saved ${formatPrice(res.discountInr)}`
+          : `Coupon ${code} applied`,
+      );
     } catch (err) {
       toast(
         err instanceof Error
           ? err.message
-          : `Code "${code}" not recognized — try SAVE20 or FREESHIP`,
+          : `Code "${code}" not recognized — try SAVE20, FREESHIP, or a seller coupon`,
       );
     }
   }
@@ -419,68 +481,72 @@ export function ShoppingCartClient() {
             {items.map((item) => (
               <article
                 key={item.id}
-                className="flex flex-col items-start gap-4 rounded-card border border-outline-variant bg-surface p-4 shadow-base sm:flex-row sm:items-center"
+                className="flex items-center gap-3 rounded-card border border-outline-variant bg-surface p-3 shadow-base sm:gap-4 sm:p-4"
               >
                 <Link
                   href={`/products/${item.productId}`}
-                  className="relative h-24 w-24 shrink-0 overflow-hidden rounded-input bg-seafoam/40"
+                  className="relative h-16 w-16 shrink-0 overflow-hidden rounded-input bg-seafoam/40 sm:h-20 sm:w-20"
                 >
                   <Image
                     src={item.image}
                     alt={item.imageAlt}
                     fill
-                    sizes="96px"
+                    sizes="80px"
                     className="object-cover"
                   />
                 </Link>
 
-                <div className="flex flex-1 flex-col gap-1">
-                  <span className="text-xs font-medium text-primary">
-                    Sold by {item.seller} · {item.location}
-                  </span>
-                  <Link
-                    href={`/products/${item.productId}`}
-                    className="font-display text-lg text-ink transition-colors hover:text-primary"
-                  >
-                    {item.title}
-                  </Link>
-                  <p className="text-xs text-variant">{item.variant}</p>
-                  <button
-                    type="button"
-                    onClick={() => removeItem(item)}
-                    className="mt-1 self-start text-xs font-medium text-variant underline-offset-2 hover:text-error hover:underline"
-                  >
-                    Remove
-                  </button>
-                </div>
-
-                <div className="flex w-full items-center justify-between gap-4 sm:w-auto">
-                  <div className="inline-flex items-center rounded-input border border-outline-variant">
-                    <button
-                      type="button"
-                      onClick={() => updateQty(item.id, -1)}
-                      aria-label={`Decrease quantity of ${item.title}`}
-                      className="flex h-8 w-8 items-center justify-center text-ink transition-colors hover:bg-seafoam/60"
-                    >
-                      −
-                    </button>
-                    <span className="w-8 text-center font-mono text-sm tabular-nums text-ink">
-                      {item.qty}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => updateQty(item.id, 1)}
-                      aria-label={`Increase quantity of ${item.title}`}
-                      className="flex h-8 w-8 items-center justify-center text-ink transition-colors hover:bg-seafoam/60"
-                    >
-                      +
-                    </button>
+                <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <Link
+                        href={`/products/${item.productId}`}
+                        className="block truncate font-display text-base leading-snug text-ink transition-colors hover:text-primary sm:text-lg"
+                      >
+                        {item.title}
+                      </Link>
+                      <p className="truncate text-[11px] text-variant sm:text-xs">
+                        {item.seller ? `${item.seller} · ` : ""}
+                        {item.variant}
+                      </p>
+                    </div>
+                    <Price
+                      inr={item.unitPriceInr * item.qty}
+                      className="shrink-0 text-right text-sm font-semibold sm:text-base"
+                    />
                   </div>
 
-                  <Price
-                    inr={item.unitPriceInr * item.qty}
-                    className="min-w-[5.5rem] text-right text-lg font-semibold"
-                  />
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="inline-flex h-7 items-center rounded-full border border-outline-variant bg-background">
+                      <button
+                        type="button"
+                        onClick={() => updateQty(item.id, -1)}
+                        aria-label={`Decrease quantity of ${item.title}`}
+                        className="flex h-full w-7 items-center justify-center text-xs text-ink transition-colors hover:bg-seafoam/60"
+                      >
+                        −
+                      </button>
+                      <span className="w-6 text-center font-mono text-xs tabular-nums text-ink">
+                        {item.qty}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => updateQty(item.id, 1)}
+                        aria-label={`Increase quantity of ${item.title}`}
+                        className="flex h-full w-7 items-center justify-center text-xs text-ink transition-colors hover:bg-seafoam/60"
+                      >
+                        +
+                      </button>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => removeItem(item)}
+                      className="text-[11px] font-medium text-variant underline-offset-2 hover:text-error hover:underline sm:text-xs"
+                    >
+                      Remove
+                    </button>
+                  </div>
                 </div>
               </article>
             ))}
