@@ -7,31 +7,38 @@
 export function AmbientDarkOrbs() {
   return (
     <>
-      {/* Light Mode — subtle Nordic Slate Blue & Ice Mist radial washes */}
+      {/* Light Mode — Exact Stitch Ambient Refraction Orbs (Alabaster & Ink) */}
       <div
         className="pointer-events-none fixed inset-0 z-0 overflow-hidden dark:hidden"
         aria-hidden="true"
       >
         <div
-          className="absolute inset-0 opacity-50"
+          className="absolute inset-0 opacity-60"
           style={{
             backgroundImage:
-              "radial-gradient(rgba(68, 96, 138, 0.07) 1px, transparent 1px)",
-            backgroundSize: "20px 20px",
+              "radial-gradient(rgba(11, 11, 11, 0.06) 1px, transparent 1px)",
+            backgroundSize: "22px 22px",
           }}
         />
         <div
-          className="absolute -left-24 -top-24 h-96 w-96 rounded-full"
+          className="absolute -left-24 -top-24 h-[28rem] w-[28rem] rounded-full"
           style={{
             background:
-              "radial-gradient(circle, rgba(59,85,125,0.10) 0%, transparent 70%)",
+              "radial-gradient(circle, rgba(11,11,11,0.06) 0%, rgba(11,11,11,0.02) 45%, transparent 72%)",
           }}
         />
         <div
-          className="absolute -right-24 top-1/3 h-96 w-96 rounded-full"
+          className="absolute -right-24 top-1/3 h-[28rem] w-[28rem] rounded-full"
           style={{
             background:
-              "radial-gradient(circle, rgba(197,232,244,0.28) 0%, transparent 70%)",
+              "radial-gradient(circle, rgba(229,229,229,0.45) 0%, rgba(229,229,229,0.15) 45%, transparent 72%)",
+          }}
+        />
+        <div
+          className="absolute bottom-0 left-1/3 h-[22rem] w-[22rem] rounded-full"
+          style={{
+            background:
+              "radial-gradient(circle, rgba(235,235,235,0.35) 0%, transparent 72%)",
           }}
         />
       </div>
