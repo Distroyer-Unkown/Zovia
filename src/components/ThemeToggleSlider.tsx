@@ -14,7 +14,6 @@ function applyTheme(mode: ThemeMode) {
 
 export function ThemeToggleSlider({ className }: { className?: string }) {
   const [theme, setTheme] = useState<ThemeMode>("light");
-  const [sliding, setSliding] = useState(false);
   const timerRef = useRef<number[]>([]);
 
   useEffect(() => {
@@ -38,7 +37,6 @@ export function ThemeToggleSlider({ className }: { className?: string }) {
     const next: ThemeMode = theme === "light" ? "dark" : "light";
 
     const commitTheme = () => {
-      setSliding(true);
       setTheme(next);
       applyTheme(next);
       try {
@@ -46,9 +44,6 @@ export function ThemeToggleSlider({ className }: { className?: string }) {
       } catch {
         // ignore
       }
-      timerRef.current.push(
-        window.setTimeout(() => setSliding(false), 520),
-      );
     };
 
     const doc = document as Document & {
@@ -144,10 +139,7 @@ export function ThemeToggleSlider({ className }: { className?: string }) {
         title={isDark ? "Switch to light mode" : "Switch to dark mode"}
         onClick={toggleTheme}
         className={cn(
-          "group relative hidden h-9 w-[74px] shrink-0 cursor-pointer items-center rounded-full border p-1 transition-colors duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 sm:inline-flex",
-          isDark
-            ? "border-outline-variant bg-seafoam shadow-base"
-            : "border-outline-variant bg-primary-tint shadow-base",
+          "group relative hidden h-9 w-[68px] shrink-0 cursor-pointer items-center rounded-full border border-outline-variant bg-primary-tint p-1 shadow-base transition-colors duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 sm:inline-flex",
           className,
         )}
       >
@@ -155,8 +147,8 @@ export function ThemeToggleSlider({ className }: { className?: string }) {
         <span
           aria-hidden="true"
           className={cn(
-            "pointer-events-none absolute left-2.5 flex items-center justify-center transition-opacity duration-300",
-            isDark ? "opacity-60 text-variant" : "opacity-0",
+            "pointer-events-none absolute left-2 flex h-5 w-5 items-center justify-center transition-opacity duration-300",
+            isDark ? "opacity-65 text-variant" : "opacity-0",
           )}
         >
           <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2">
@@ -167,8 +159,8 @@ export function ThemeToggleSlider({ className }: { className?: string }) {
         <span
           aria-hidden="true"
           className={cn(
-            "pointer-events-none absolute right-2.5 flex items-center justify-center transition-opacity duration-300",
-            isDark ? "opacity-0" : "opacity-50 text-variant",
+            "pointer-events-none absolute right-2 flex h-5 w-5 items-center justify-center transition-opacity duration-300",
+            isDark ? "opacity-0" : "opacity-55 text-variant",
           )}
         >
           <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="currentColor">
@@ -176,15 +168,13 @@ export function ThemeToggleSlider({ className }: { className?: string }) {
           </svg>
         </span>
 
-        {/* Matte-satin sliding thumb (smooth glide, no stretch) */}
+        {/* Theme-matched circular sliding thumb */}
         <span
           aria-hidden="true"
           className={cn(
-            "relative z-10 flex h-7 w-8 items-center justify-center rounded-full shadow-sm",
+            "relative z-10 flex h-7 w-7 items-center justify-center rounded-full bg-primary text-surface shadow-sm",
             "transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
-            isDark
-              ? "translate-x-[32px] bg-[#cbb59b] text-[#261d12]"
-              : "translate-x-0 bg-[#3b557d] text-white",
+            isDark ? "translate-x-[30px]" : "translate-x-0",
           )}
         >
           {isDark ? (
