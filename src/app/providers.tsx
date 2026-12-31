@@ -22,7 +22,7 @@ export function Providers({ children }: { children: ReactNode }) {
           <QuickViewProvider>
             <AmbientDarkOrbs />
             <ScrollProgressBar />
-            {children}
+            <div className="relative z-10">{children}</div>
             <CompareTray />
             <QuickViewModal />
             <CartDrawer />

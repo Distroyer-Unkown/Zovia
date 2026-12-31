@@ -1,15 +1,16 @@
 "use client";
 
 /**
- * Lightweight static ambient radial washes positioned behind all page content (-z-10)
- * so they never overlap cards or UI elements, with soft diffused edges.
+ * Lightweight static ambient radial washes at z-0 (above body's background,
+ * strictly below the z-10 page content wrapper in providers.tsx) with soft
+ * diffused blur-2xl edges so they are clearly visible without overlapping UI.
  */
 export function AmbientDarkOrbs() {
   return (
     <>
-      {/* Light Mode — soft Alabaster & Ink ambient washes behind content */}
+      {/* Light Mode — soft Alabaster & Ink ambient washes */}
       <div
-        className="pointer-events-none fixed inset-0 -z-10 overflow-hidden dark:hidden"
+        className="pointer-events-none fixed inset-0 z-0 overflow-hidden dark:hidden"
         aria-hidden="true"
       >
         <div
@@ -21,31 +22,31 @@ export function AmbientDarkOrbs() {
           }}
         />
         <div
-          className="absolute -left-28 -top-28 h-[30rem] w-[30rem] rounded-full blur-2xl"
+          className="absolute -left-24 -top-24 h-[30rem] w-[30rem] rounded-full blur-2xl"
           style={{
             background:
-              "radial-gradient(circle, rgba(11,11,11,0.055) 0%, rgba(11,11,11,0.018) 40%, transparent 70%)",
+              "radial-gradient(circle, rgba(11,11,11,0.075) 0%, rgba(11,11,11,0.025) 45%, transparent 72%)",
           }}
         />
         <div
-          className="absolute -right-28 top-1/3 h-[30rem] w-[30rem] rounded-full blur-2xl"
+          className="absolute -right-24 top-1/3 h-[30rem] w-[30rem] rounded-full blur-2xl"
           style={{
             background:
-              "radial-gradient(circle, rgba(11,11,11,0.045) 0%, rgba(11,11,11,0.012) 42%, transparent 70%)",
+              "radial-gradient(circle, rgba(11,11,11,0.06) 0%, rgba(11,11,11,0.018) 45%, transparent 72%)",
           }}
         />
         <div
           className="absolute -bottom-16 left-1/3 h-[24rem] w-[24rem] rounded-full blur-2xl"
           style={{
             background:
-              "radial-gradient(circle, rgba(11,11,11,0.035) 0%, transparent 70%)",
+              "radial-gradient(circle, rgba(11,11,11,0.045) 0%, transparent 72%)",
           }}
         />
       </div>
 
-      {/* Dark Mode — soft Monochrome Obsidian ambient washes behind content */}
+      {/* Dark Mode — soft Monochrome Obsidian ambient washes */}
       <div
-        className="pointer-events-none fixed inset-0 -z-10 hidden overflow-hidden dark:block"
+        className="pointer-events-none fixed inset-0 z-0 hidden overflow-hidden dark:block"
         aria-hidden="true"
       >
         <div
@@ -57,24 +58,24 @@ export function AmbientDarkOrbs() {
           }}
         />
         <div
-          className="absolute -left-28 -top-28 h-[30rem] w-[30rem] rounded-full blur-2xl"
+          className="absolute -left-24 -top-24 h-[30rem] w-[30rem] rounded-full blur-2xl"
           style={{
             background:
-              "radial-gradient(circle, rgba(255,255,255,0.075) 0%, rgba(255,255,255,0.02) 42%, transparent 70%)",
+              "radial-gradient(circle, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0.03) 45%, transparent 72%)",
           }}
         />
         <div
-          className="absolute -right-28 top-1/3 h-[30rem] w-[30rem] rounded-full blur-2xl"
+          className="absolute -right-24 top-1/3 h-[30rem] w-[30rem] rounded-full blur-2xl"
           style={{
             background:
-              "radial-gradient(circle, rgba(255,255,255,0.05) 0%, rgba(46,46,46,0.16) 42%, transparent 70%)",
+              "radial-gradient(circle, rgba(255,255,255,0.07) 0%, rgba(56,56,56,0.22) 45%, transparent 72%)",
           }}
         />
         <div
           className="absolute -bottom-16 left-1/3 h-[24rem] w-[24rem] rounded-full blur-2xl"
           style={{
             background:
-              "radial-gradient(circle, rgba(255,255,255,0.035) 0%, rgba(38,38,38,0.12) 42%, transparent 70%)",
+              "radial-gradient(circle, rgba(255,255,255,0.05) 0%, rgba(44,44,44,0.16) 45%, transparent 72%)",
           }}
         />
       </div>
