@@ -28,8 +28,18 @@ export function Header() {
   const [userName, setUserName] = useState("Aarav");
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [expandedWidth, setExpandedWidth] = useState(248);
   const searchWrapRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const updateWidth = () => {
+      setExpandedWidth(window.innerWidth < 640 ? 176 : 256);
+    };
+    updateWidth();
+    window.addEventListener("resize", updateWidth);
+    return () => window.removeEventListener("resize", updateWidth);
+  }, []);
 
   useEffect(() => {
     try {
@@ -162,41 +172,67 @@ export function Header() {
         {/* Right: Minimal icon cluster with inline-expanding search */}
         <div className="flex shrink-0 items-center gap-1 sm:gap-2">
           <div ref={searchWrapRef} className="relative flex items-center">
-            {!searchOpen ? (
+            <motion.form
+              onSubmit={handleSearchSubmit}
+              role="search"
+              initial={false}
+              animate={{
+                width: searchOpen ? expandedWidth : 36,
+              }}
+              transition={{
+                type: "spring",
+                stiffness: 420,
+                damping: 32,
+                mass: 0.75,
+              }}
+              className={cn(
+                "flex h-9 items-center overflow-hidden rounded-full transition-colors duration-200 will-change-[width]",
+                searchOpen
+                  ? "gap-1.5 border border-outline-variant bg-surface px-2.5 shadow-base focus-within:border-primary"
+                  : "border border-transparent bg-transparent hover:bg-seafoam/60",
+              )}
+            >
               <button
                 type="button"
-                onClick={() => setSearchOpen(true)}
-                aria-label="Open search"
-                aria-expanded={false}
-                className="flex h-9 w-9 items-center justify-center rounded-full text-ink transition-colors duration-150 hover:bg-seafoam/60"
-              >
-                <SearchIcon />
-              </button>
-            ) : (
-              <motion.form
-                onSubmit={handleSearchSubmit}
-                role="search"
-                initial={{ opacity: 0.7, scaleX: 0.35 }}
-                animate={{ opacity: 1, scaleX: 1 }}
-                transition={{
-                  type: "spring",
-                  stiffness: 440,
-                  damping: 32,
-                  mass: 0.75,
+                onClick={() => {
+                  if (!searchOpen) {
+                    setSearchOpen(true);
+                  } else if (searchQuery.trim()) {
+                    setSearchOpen(false);
+                    router.push(
+                      `/products?q=${encodeURIComponent(searchQuery.trim())}`,
+                    );
+                  } else {
+                    searchInputRef.current?.focus();
+                  }
                 }}
-                style={{ transformOrigin: "right center" }}
-                className="flex h-9 w-44 items-center gap-1.5 rounded-full border border-outline-variant bg-surface px-2.5 shadow-base will-change-transform focus-within:border-primary sm:w-56 lg:w-68"
+                aria-label={searchOpen ? "Submit search" : "Open search"}
+                aria-expanded={searchOpen}
+                className={cn(
+                  "flex h-9 shrink-0 items-center justify-center rounded-full text-ink transition-colors",
+                  searchOpen ? "w-5 text-variant" : "w-9",
+                )}
               >
-                <SearchIcon className="h-4 w-4 shrink-0 text-variant" />
-                <input
-                  ref={searchInputRef}
-                  type="search"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search makers, pieces…"
-                  aria-label="Search makers, pieces, categories"
-                  className="min-w-0 flex-1 bg-transparent text-xs text-ink placeholder:text-variant/80 !outline-none focus:outline-none focus-visible:!outline-none sm:text-sm"
-                />
+                <SearchIcon className={searchOpen ? "h-4 w-4" : "h-[19px] w-[19px]"} />
+              </button>
+
+              <input
+                ref={searchInputRef}
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search makers, pieces…"
+                aria-label="Search makers, pieces, categories"
+                tabIndex={searchOpen ? 0 : -1}
+                className={cn(
+                  "min-w-0 flex-1 bg-transparent text-xs text-ink placeholder:text-variant/80 !outline-none focus:outline-none focus-visible:!outline-none transition-opacity duration-150 sm:text-sm",
+                  searchOpen
+                    ? "opacity-100 pointer-events-auto"
+                    : "opacity-0 pointer-events-none",
+                )}
+              />
+
+              {searchOpen && (
                 <button
                   type="button"
                   onClick={() => {
@@ -218,8 +254,8 @@ export function Header() {
                     <path d="M18 6 6 18M6 6l12 12" />
                   </svg>
                 </button>
-              </motion.form>
-            )}
+              )}
+            </motion.form>
           </div>
 
           <ThemeToggleSlider />
