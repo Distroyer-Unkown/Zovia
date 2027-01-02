@@ -92,9 +92,9 @@ export function Hero() {
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
     >
-      <div className="relative overflow-hidden rounded-card border border-outline-variant/70 bg-ink shadow-base">
-        {/* Slide stage */}
-        <div className="relative min-h-[26.5rem] overflow-hidden sm:min-h-[27rem]">
+      <div className="relative flex min-h-[calc(100svh-4rem)] w-full flex-col justify-between overflow-hidden border-b border-outline-variant/60 bg-ink">
+        {/* Full-bleed Slide stage */}
+        <div className="relative flex-1 overflow-hidden min-h-[calc(100svh-7.25rem)]">
           <AnimatePresence initial={false} mode="wait">
             <motion.div
               key={slide.id}
@@ -126,11 +126,11 @@ export function Hero() {
               {/* Dark gradient scrim (consistent in both light and dark modes) */}
               <div
                 aria-hidden
-                className="absolute inset-0 bg-gradient-to-t from-[#0f0c14]/95 via-[#0f0c14]/82 to-[#0f0c14]/55 lg:bg-gradient-to-r lg:from-[#0f0c14]/95 lg:via-[#0f0c14]/82 lg:to-[#0f0c14]/40"
+                className="absolute inset-0 bg-gradient-to-t from-[#080808]/95 via-[#080808]/75 to-[#080808]/55 lg:bg-gradient-to-r lg:from-[#080808]/90 lg:via-[#080808]/70 lg:to-[#080808]/25"
               />
 
               {/* Content */}
-              <div className="absolute inset-0 flex items-center justify-between gap-6 p-5 sm:gap-8 sm:p-8 lg:p-12 lg:py-16">
+              <div className="relative z-10 mx-auto flex h-full w-full max-w-7xl items-center justify-between gap-6 px-4 py-12 sm:gap-8 sm:py-16 lg:px-6">
                 <div className="flex flex-col justify-center gap-3.5 sm:gap-5">
                   <button
                     type="button"
@@ -215,51 +215,62 @@ export function Hero() {
           </AnimatePresence>
         </div>
 
-        {/* Control bar */}
-        <div className="flex items-center justify-between border-t border-outline-variant/60 bg-surface px-6 py-2 sm:px-8">
-          <div
-            role="tablist"
-            aria-label="Featured offers"
-            className="flex items-center gap-2"
-          >
-            {HERO_SLIDES.map((s, i) => (
+        {/* Control bar + Scroll cue */}
+        <div className="relative z-10 border-t border-outline-variant/60 bg-surface">
+          <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-2.5 lg:px-6">
+            <div
+              role="tablist"
+              aria-label="Featured offers"
+              className="flex items-center gap-2"
+            >
+              {HERO_SLIDES.map((s, i) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={i === index}
+                  aria-label={`Show ${s.code} slide`}
+                  onClick={() => go(i, i > index ? 1 : -1)}
+                  className="group flex h-5 items-center"
+                >
+                  <span
+                    className={cn(
+                      "block h-2 rounded-full transition-all duration-[var(--dur-surface)] ease-[var(--ease-surface)]",
+                      i === index
+                        ? "w-6 bg-primary"
+                        : "w-2 bg-outline-variant group-hover:bg-variant",
+                    )}
+                  />
+                </button>
+              ))}
+            </div>
+
+            <a
+              href="#storefront-content"
+              className="hidden items-center gap-1.5 font-mono text-xs text-variant transition-colors hover:text-primary sm:inline-flex"
+            >
+              <span>Scroll to explore</span>
+              <span aria-hidden="true">↓</span>
+            </a>
+
+            <div className="flex items-center gap-2">
               <button
-                key={s.id}
                 type="button"
-                role="tab"
-                aria-selected={i === index}
-                aria-label={`Show ${s.code} slide`}
-                onClick={() => go(i, i > index ? 1 : -1)}
-                className="group flex h-5 items-center"
+                onClick={() => go(index - 1, -1)}
+                aria-label="Previous promotion"
+                className="flex h-7 w-7 items-center justify-center rounded-full border border-outline-variant/70 bg-surface text-ink transition-colors hover:border-primary hover:text-primary"
               >
-                <span
-                  className={cn(
-                    "block h-2 rounded-full transition-all duration-[var(--dur-surface)] ease-[var(--ease-surface)]",
-                    i === index
-                      ? "w-6 bg-primary"
-                      : "w-2 bg-outline-variant group-hover:bg-variant",
-                  )}
-                />
+                <ChevronLeft className="h-4 w-4" />
               </button>
-            ))}
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => go(index - 1, -1)}
-              aria-label="Previous promotion"
-              className="flex h-7 w-7 items-center justify-center rounded-full border border-outline-variant/70 bg-surface text-ink transition-colors hover:border-primary hover:text-primary"
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => go(index + 1, 1)}
-              aria-label="Next promotion"
-              className="flex h-7 w-7 items-center justify-center rounded-full border border-outline-variant/70 bg-surface text-ink transition-colors hover:border-primary hover:text-primary"
-            >
-              <ChevronRight className="h-4 w-4" />
-            </button>
+              <button
+                type="button"
+                onClick={() => go(index + 1, 1)}
+                aria-label="Next promotion"
+                className="flex h-7 w-7 items-center justify-center rounded-full border border-outline-variant/70 bg-surface text-ink transition-colors hover:border-primary hover:text-primary"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
           </div>
         </div>
       </div>
