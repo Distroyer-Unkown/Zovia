@@ -1,13 +1,12 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { AnimatePresence, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import { apiFetch, ZOVIA_SYNC_EVENT } from "@/lib/api";
 import { useQuickView } from "@/lib/quickview";
 import { cn } from "@/lib/cn";
-import { SearchBar } from "./SearchBar";
 import { CountryCurrencyDropdown } from "./CountryCurrencyDropdown";
 import { ThemeToggleSlider } from "./ThemeToggleSlider";
 import { Cart, Heart } from "./icons";
@@ -28,6 +27,9 @@ export function Header() {
   const [wishlistCount, setWishlistCount] = useState<number | null>(null);
   const [userName, setUserName] = useState("Aarav");
   const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const searchWrapRef = useRef<HTMLDivElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     try {
@@ -82,6 +84,36 @@ export function Header() {
     setSearchOpen(false);
   }, [pathname]);
 
+  useEffect(() => {
+    if (!searchOpen) return;
+    const t = window.setTimeout(() => searchInputRef.current?.focus(), 60);
+    function onDocClick(e: globalThis.MouseEvent) {
+      if (
+        searchWrapRef.current &&
+        !searchWrapRef.current.contains(e.target as Node)
+      ) {
+        setSearchOpen(false);
+      }
+    }
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") setSearchOpen(false);
+    }
+    document.addEventListener("mousedown", onDocClick);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.clearTimeout(t);
+      document.removeEventListener("mousedown", onDocClick);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [searchOpen]);
+
+  function handleSearchSubmit(e: FormEvent) {
+    e.preventDefault();
+    const q = searchQuery.trim();
+    setSearchOpen(false);
+    router.push(q ? `/products?q=${encodeURIComponent(q)}` : "/products");
+  }
+
   function isActiveLink(href: string) {
     if (href === "/") return pathname === "/";
     if (href.startsWith("/#")) return false;
@@ -127,20 +159,68 @@ export function Header() {
           })}
         </nav>
 
-        {/* Right: Minimal icon cluster */}
+        {/* Right: Minimal icon cluster with inline-expanding search */}
         <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-          <button
-            type="button"
-            onClick={() => setSearchOpen((v) => !v)}
-            aria-label={searchOpen ? "Close search" : "Open search"}
-            aria-expanded={searchOpen}
-            className={cn(
-              "flex h-9 w-9 items-center justify-center rounded-full text-ink transition-colors duration-150 hover:bg-seafoam/60",
-              searchOpen && "bg-primary-tint text-primary",
+          <div ref={searchWrapRef} className="relative flex items-center">
+            {!searchOpen ? (
+              <button
+                type="button"
+                onClick={() => setSearchOpen(true)}
+                aria-label="Open search"
+                aria-expanded={false}
+                className="flex h-9 w-9 items-center justify-center rounded-full text-ink transition-colors duration-150 hover:bg-seafoam/60"
+              >
+                <SearchIcon />
+              </button>
+            ) : (
+              <motion.form
+                onSubmit={handleSearchSubmit}
+                role="search"
+                initial={{ opacity: 0.7, scaleX: 0.35 }}
+                animate={{ opacity: 1, scaleX: 1 }}
+                transition={{
+                  type: "spring",
+                  stiffness: 440,
+                  damping: 32,
+                  mass: 0.75,
+                }}
+                style={{ transformOrigin: "right center" }}
+                className="flex h-9 w-44 items-center gap-1.5 rounded-full border border-outline-variant bg-surface px-2.5 shadow-base will-change-transform focus-within:border-primary sm:w-56 lg:w-68"
+              >
+                <SearchIcon className="h-4 w-4 shrink-0 text-variant" />
+                <input
+                  ref={searchInputRef}
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search makers, pieces…"
+                  aria-label="Search makers, pieces, categories"
+                  className="min-w-0 flex-1 bg-transparent text-xs text-ink placeholder:text-variant/80 !outline-none focus:outline-none focus-visible:!outline-none sm:text-sm"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery("");
+                    setSearchOpen(false);
+                  }}
+                  aria-label="Close search"
+                  className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-variant transition-colors hover:bg-seafoam hover:text-ink"
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    className="h-3.5 w-3.5"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M18 6 6 18M6 6l12 12" />
+                  </svg>
+                </button>
+              </motion.form>
             )}
-          >
-            <SearchIcon />
-          </button>
+          </div>
 
           <ThemeToggleSlider />
 
@@ -177,30 +257,6 @@ export function Header() {
           </button>
         </div>
       </div>
-
-      {/* Expandable minimalist search bar */}
-      <AnimatePresence initial={false}>
-        {searchOpen && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.16, ease: [0.2, 0, 0, 1] }}
-            className="overflow-hidden border-t border-outline-variant/50 bg-surface"
-          >
-            <div className="mx-auto max-w-2xl px-4 py-2.5">
-              <SearchBar
-                onSearch={(q) => {
-                  setSearchOpen(false);
-                  router.push(
-                    q ? `/products?q=${encodeURIComponent(q)}` : "/products",
-                  );
-                }}
-              />
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </header>
   );
 }
@@ -231,11 +287,11 @@ function WishlistButton({
   );
 }
 
-function SearchIcon() {
+function SearchIcon({ className = "h-[19px] w-[19px]" }: { className?: string }) {
   return (
     <svg
       viewBox="0 0 24 24"
-      className="h-[19px] w-[19px]"
+      className={className}
       fill="none"
       stroke="currentColor"
       strokeWidth="1.75"
